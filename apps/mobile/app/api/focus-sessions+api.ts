@@ -1,4 +1,4 @@
-import { CreateFocusSessionService } from "@/features/blocking/focus-session.service";
+import { CreateFocusSessionService } from "@repo/backend";
 
 export async function POST(req: Request) {
   try {

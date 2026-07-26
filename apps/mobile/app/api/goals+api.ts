@@ -1,5 +1,5 @@
-import { GetGoalService, UpsertGoalService } from "@/features/goals/goals-service";
-import { upsertGoalValidator } from "@/features/goals/goals.validator";
+import { GetGoalService, UpsertGoalService } from "@repo/backend";
+import { upsertGoalValidator } from "@repo/validation";
 
 export async function GET(request: Request) {
   try {

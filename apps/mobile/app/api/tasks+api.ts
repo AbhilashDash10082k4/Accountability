@@ -1,4 +1,4 @@
-import { GetTasksService } from "@/features/tasks/task-service";
+import { GetTasksService } from "@repo/backend";
 
 export async function GET(request: Request) {
   try {

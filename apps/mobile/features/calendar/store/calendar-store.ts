@@ -6,26 +6,7 @@ import { supabase } from "@/lib/supabase";
 import { Task } from "@/lib/interfaces";
 import { generateTaskColor, generateTaskId } from "../utils/task-utils";
 import { toDateKey } from "../utils/date-utils";
-/*selectedDate
-currentMonth
-viewMode
-tasks
-loading 
-actions-setSelectedDate()
 
-setCurrentMonth()
-
-setViewMode()
-
-fetchTasks()
-
-createTask()
-
-updateTask()
-
-deleteTask()
-
-moveTask()*/
 interface TaskStoreState {
   tasks: Task[];
   userId: string | null; // cached — avoid getUser() per action
@@ -68,7 +49,7 @@ export const useTaskStore = create<TaskStoreState>()(
           color: generateTaskColor(),
           status: task.status || "PENDING",
         };
-        
+
         // Optimistic update
         set((state) => ({
           tasks: [...state.tasks, optimisticTask],
@@ -100,7 +81,7 @@ export const useTaskStore = create<TaskStoreState>()(
             // Replace optimistic ID with real DB ID
             set((state) => ({
               tasks: state.tasks.map((t) =>
-                t.id === optimisticId ? { ...t, id: json.data.id } : t
+                t.id === optimisticId ? { ...t, id: json.data.id } : t,
               ),
             }));
           }

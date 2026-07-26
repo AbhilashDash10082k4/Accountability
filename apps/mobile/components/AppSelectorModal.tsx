@@ -1,3 +1,12 @@
+import {
+  AppInfo,
+  getInstalledApps,
+  getBlockedApps,
+  hasOverlayPermission,
+  openOverlaySettings,
+  openAccessibilitySettings,
+  setBlockedApps as setNativeBlockedApps,
+} from "@/modules/block-distractions";
 import React, { useState, useEffect } from "react";
 import {
   Modal,
@@ -10,15 +19,6 @@ import {
   Platform,
   ActivityIndicator,
 } from "react-native";
-import {
-  getInstalledApps,
-  openAccessibilitySettings,
-  openOverlaySettings,
-  hasOverlayPermission,
-  setBlockedApps as setNativeBlockedApps,
-  getBlockedApps,
-  AppInfo,
-} from "../../modules/block-distractions";
 
 interface AppSelectorModalProps {
   visible: boolean;

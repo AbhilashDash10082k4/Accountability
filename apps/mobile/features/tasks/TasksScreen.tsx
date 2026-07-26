@@ -1,12 +1,25 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { View, ScrollView, KeyboardAvoidingView, Platform, Pressable, Text, Alert } from "react-native";
+import {
+  View,
+  ScrollView,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  Text,
+  Alert,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { useTaskStore } from "@/features/calendar/store/calendar-store";
 import { toDateKey } from "@/features/calendar/utils/date-utils";
-import { TaskDateHeader, TaskSectionHeader, TaskEmptyState, TaskCard } from "./components";
-import AppSelectorModal from "@/features/blocking/components/AppSelectorModal";
-import BlockConfirmationModal from "@/features/blocking/components/BlockConfirmationModal";
+import {
+  TaskDateHeader,
+  TaskSectionHeader,
+  TaskEmptyState,
+  TaskCard,
+} from "./components";
+import AppSelectorModal from "../blocking/AppSelectorModal";
+import BlockConfirmationModal from "../blocking/BlockConfirmationModal";
 import BlockDistractionsModule from "@/modules/block-distractions/src/BlockDistractionsModule";
 
 /** Tasks screen — shows tasks for selected date + carried-forward items.
@@ -53,7 +66,7 @@ export default function TasksScreen() {
   // Compute if any tasks are pending (used for locking app selector)
   const hasPendingTasks = useMemo(() => {
     return tasks.some(
-      (t) => t.date <= toDateKey(new Date()) && t.status !== "COMPLETED"
+      (t) => t.date <= toDateKey(new Date()) && t.status !== "COMPLETED",
     );
   }, [tasks]);
 
@@ -73,7 +86,9 @@ export default function TasksScreen() {
       BlockDistractionsModule.setPendingTasks("");
     } else {
       // Update pending tasks string for the native overlay
-      const pending = tasks.filter((t) => t.date <= todayStr && t.status !== "COMPLETED");
+      const pending = tasks.filter(
+        (t) => t.date <= todayStr && t.status !== "COMPLETED",
+      );
       const taskNames = pending.map((t) => t.title).join(", ");
       BlockDistractionsModule.setPendingTasks(taskNames || "Pending Tasks");
     }
@@ -82,7 +97,9 @@ export default function TasksScreen() {
   /* ---------- Modals State ---------- */
   const [isSelectorVisible, setIsSelectorVisible] = useState(false);
   const [isConfirmVisible, setIsConfirmVisible] = useState(false);
-  const [pendingPackagesToBlock, setPendingPackagesToBlock] = useState<string[]>([]);
+  const [pendingPackagesToBlock, setPendingPackagesToBlock] = useState<
+    string[]
+  >([]);
 
   const handleConfirmApps = (packages: string[]) => {
     if (packages.length === 0) return;
@@ -93,20 +110,28 @@ export default function TasksScreen() {
 
   const executeBlockApps = () => {
     if (!BlockDistractionsModule.hasOverlayPermission()) {
-      Alert.alert("Permission Required", "Please allow overlay permission to block apps.");
+      Alert.alert(
+        "Permission Required",
+        "Please allow overlay permission to block apps.",
+      );
       BlockDistractionsModule.openOverlaySettings();
       return;
     }
     if (!BlockDistractionsModule.hasAccessibilityPermission()) {
-      Alert.alert("Permission Required", "Please enable the Accountability App Blocker in Accessibility settings.");
+      Alert.alert(
+        "Permission Required",
+        "Please enable the Accountability App Blocker in Accessibility settings.",
+      );
       BlockDistractionsModule.openAccessibilitySettings();
       return;
     }
     BlockDistractionsModule.setBlockedApps(pendingPackagesToBlock);
-    
+
     // Set pending tasks immediately when apps are blocked
     const todayStr = toDateKey(new Date());
-    const pending = tasks.filter((t) => t.date <= todayStr && t.status !== "COMPLETED");
+    const pending = tasks.filter(
+      (t) => t.date <= todayStr && t.status !== "COMPLETED",
+    );
     const taskNames = pending.map((t) => t.title).join(", ");
     BlockDistractionsModule.setPendingTasks(taskNames || "Pending Tasks");
 
@@ -114,7 +139,6 @@ export default function TasksScreen() {
     setPendingPackagesToBlock([]);
     // Optional: call API to save FocusSession here
   };
-
 
   /* ---------- actions ---------- */
   const handlePrevDay = () => {
@@ -158,58 +182,55 @@ export default function TasksScreen() {
         onSelectToday={handleSelectToday}
       />
 
-      <KeyboardAvoidingView
-        style={{ flex: 1 }}
-        behavior="padding"
-      >
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         <ScrollView
-        showsVerticalScrollIndicator={false}
-        style={{ flex: 1, backgroundColor: "#051424" }}
-        contentContainerStyle={{ padding: 24, paddingBottom: 80 }}
-      >
-        {/* Carried Forward */}
-        {carriedForwardTasks.length > 0 && (
-          <View style={{ marginBottom: 24 }}>
-            <TaskSectionHeader
-              icon="alert-circle-outline"
-              iconColor="#f43f5e"
-              label="Carried Forward"
-              count={carriedForwardTasks.length}
-            />
-            {carriedForwardTasks.map((t) => (
-              <TaskCard
-                key={t.id}
-                task={t}
-                isCarriedForward
-                onStart={handleStart}
-                onSubmitProof={handleSubmitProof}
+          showsVerticalScrollIndicator={false}
+          style={{ flex: 1, backgroundColor: "#051424" }}
+          contentContainerStyle={{ padding: 24, paddingBottom: 80 }}
+        >
+          {/* Carried Forward */}
+          {carriedForwardTasks.length > 0 && (
+            <View style={{ marginBottom: 24 }}>
+              <TaskSectionHeader
+                icon="alert-circle-outline"
+                iconColor="#f43f5e"
+                label="Carried Forward"
+                count={carriedForwardTasks.length}
               />
-            ))}
-          </View>
-        )}
-
-        {/* Today's Schedule */}
-        <View>
-          <TaskSectionHeader
-            icon="checkbox-marked-circle-outline"
-            iconColor="#44e2cd"
-            label="Today's Schedule"
-            count={dailyTasks.length}
-          />
-
-          {dailyTasks.length === 0 && carriedForwardTasks.length === 0 ? (
-            <TaskEmptyState />
-          ) : (
-            dailyTasks.map((t) => (
-              <TaskCard
-                key={t.id}
-                task={t}
-                onStart={handleStart}
-                onSubmitProof={handleSubmitProof}
-              />
-            ))
+              {carriedForwardTasks.map((t) => (
+                <TaskCard
+                  key={t.id}
+                  task={t}
+                  isCarriedForward
+                  onStart={handleStart}
+                  onSubmitProof={handleSubmitProof}
+                />
+              ))}
+            </View>
           )}
-        </View>
+
+          {/* Today's Schedule */}
+          <View>
+            <TaskSectionHeader
+              icon="checkbox-marked-circle-outline"
+              iconColor="#44e2cd"
+              label="Today's Schedule"
+              count={dailyTasks.length}
+            />
+
+            {dailyTasks.length === 0 && carriedForwardTasks.length === 0 ? (
+              <TaskEmptyState />
+            ) : (
+              dailyTasks.map((t) => (
+                <TaskCard
+                  key={t.id}
+                  task={t}
+                  onStart={handleStart}
+                  onSubmitProof={handleSubmitProof}
+                />
+              ))
+            )}
+          </View>
         </ScrollView>
       </KeyboardAvoidingView>
 
@@ -234,8 +255,15 @@ export default function TasksScreen() {
           zIndex: 50, // Float over everything
         }}
       >
-        <Ionicons name="shield-checkmark" size={20} color="#fff" style={{ marginRight: 8 }} />
-        <Text style={{ color: "#fff", fontWeight: "700", fontSize: 15 }}>Block Apps</Text>
+        <Ionicons
+          name="shield-checkmark"
+          size={20}
+          color="#fff"
+          style={{ marginRight: 8 }}
+        />
+        <Text style={{ color: "#fff", fontWeight: "700", fontSize: 15 }}>
+          Block Apps
+        </Text>
       </Pressable>
 
       <AppSelectorModal

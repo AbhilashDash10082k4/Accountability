@@ -1,6 +1,5 @@
-import { createTaskValidator } from "@/features/tasks/create-task.validator";
-import { CreateTaskService } from "@/features/tasks/task-service";
-import { z } from "zod";
+import { createTaskValidator } from "@repo/validation";
+import { CreateTaskService } from "@repo/backend";
 
 export async function POST(request: Request) {
   /*user gives i/p in the FE (title, description, duration set) -> BE catches it, stores in DB*/

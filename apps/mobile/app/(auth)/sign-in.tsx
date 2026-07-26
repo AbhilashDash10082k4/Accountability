@@ -1,86 +1,85 @@
 import React, { useState, useRef } from "react";
-import { View, Text, Pressable, ScrollView, Animated } from "react-native";
-import { Image } from "expo-image";
+import { View, Text, ScrollView, Animated } from "react-native";
 import { BlurView } from "expo-blur";
-import { Stack, useRouter } from "expo-router";
-import { MaterialCommunityIcons, Ionicons } from "@expo/vector-icons";
+import { Stack } from "expo-router";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import GoogleSignInButton from "@/components/social-auth-buttons/google-sign-in-button";
 
 export default function SignIn() {
-  const router = useRouter();
+  // const router = useRouter();
   const [showToast, setShowToast] = useState(false);
-  const [isPressed, setIsPressed] = useState(false);
+  // const [isPressed, setIsPressed] = useState(false);
 
   // Animation values
 
   const toastOpacity = useRef(new Animated.Value(0)).current;
   const toastTranslateY = useRef(new Animated.Value(20)).current;
-  const buttonScale = useRef(new Animated.Value(1)).current;
+  // const buttonScale = useRef(new Animated.Value(1)).current;
 
   // Pulse animation for button when processing
-  const startPulse = () => {
-    Animated.loop(
-      Animated.sequence([
-        Animated.timing(buttonScale, {
-          toValue: 0.96,
-          duration: 400,
-          useNativeDriver: true,
-        }),
-        Animated.timing(buttonScale, {
-          toValue: 1.0,
-          duration: 400,
-          useNativeDriver: true,
-        }),
-      ]),
-    ).start();
-  };
+  // const startPulse = () => {
+  //   Animated.loop(
+  //     Animated.sequence([
+  //       Animated.timing(buttonScale, {
+  //         toValue: 0.96,
+  //         duration: 400,
+  //         useNativeDriver: true,
+  //       }),
+  //       Animated.timing(buttonScale, {
+  //         toValue: 1.0,
+  //         duration: 400,
+  //         useNativeDriver: true,
+  //       }),
+  //     ]),
+  //   ).start();
+  // };
 
-  const stopPulse = () => {
-    buttonScale.setValue(1);
-  };
+  // const stopPulse = () => {
+  //   buttonScale.setValue(1);
+  // };
 
-  const handleGetStarted = () => {
-    if (showToast) return;
+  // const handleGetStarted = () => {
+  //   if (showToast) return;
 
-    setShowToast(true);
-    startPulse();
+  //   setShowToast(true);
+  //   startPulse();
 
-    // Animate Toast In
-    Animated.parallel([
-      Animated.timing(toastOpacity, {
-        toValue: 1,
-        duration: 400,
-        useNativeDriver: true,
-      }),
-      Animated.timing(toastTranslateY, {
-        toValue: 0,
-        duration: 400,
-        useNativeDriver: true,
-      }),
-    ]).start();
+  //   // Animate Toast In
+  //   Animated.parallel([
+  //     Animated.timing(toastOpacity, {
+  //       toValue: 1,
+  //       duration: 400,
+  //       useNativeDriver: true,
+  //     }),
+  //     Animated.timing(toastTranslateY, {
+  //       toValue: 0,
+  //       duration: 400,
+  //       useNativeDriver: true,
+  //     }),
+  //   ]).start();
 
-    // Wait and navigate
-    setTimeout(() => {
-      // Animate Toast Out
-      Animated.parallel([
-        Animated.timing(toastOpacity, {
-          toValue: 0,
-          duration: 300,
-          useNativeDriver: true,
-        }),
-        Animated.timing(toastTranslateY, {
-          toValue: 20,
-          duration: 300,
-          useNativeDriver: true,
-        }),
-      ]).start(() => {
-        setShowToast(false);
-        stopPulse();
-        // Navigation handled automatically by Stack.Protected in _layout.tsx
-        // when auth state changes after Google OAuth
-      });
-    }, 1800);
-  };
+  //   // Wait and navigate
+  //   setTimeout(() => {
+  //     // Animate Toast Out
+  //     Animated.parallel([
+  //       Animated.timing(toastOpacity, {
+  //         toValue: 0,
+  //         duration: 300,
+  //         useNativeDriver: true,
+  //       }),
+  //       Animated.timing(toastTranslateY, {
+  //         toValue: 20,
+  //         duration: 300,
+  //         useNativeDriver: true,
+  //       }),
+  //     ]).start(() => {
+  //       setShowToast(false);
+  //       stopPulse();
+  //       // Navigation handled automatically by Stack.Protected in _layout.tsx
+  //       // when auth state changes after Google OAuth
+  //     });
+  //   }, 1800);
+  // };
 
   return (
     <View className="flex-1 bg-background justify-center items-center">

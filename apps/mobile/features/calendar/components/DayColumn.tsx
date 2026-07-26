@@ -1,5 +1,11 @@
 import React, { useRef, useEffect } from "react";
-import { View, Pressable, PanResponder, GestureResponderEvent, Keyboard } from "react-native";
+import {
+  View,
+  Pressable,
+  PanResponder,
+  GestureResponderEvent,
+  Keyboard,
+} from "react-native";
 import { DayColumnProps } from "@/lib/interfaces";
 import DraggableEvent from "./DraggableEvent";
 
@@ -13,7 +19,7 @@ export default function DayColumn({
   selectedDate,
   tasks,
   hourHeight,
-  scrollEnabled,
+  // scrollEnabled,
   setScrollEnabled,
   onDraftCreate,
   draftStart,
@@ -54,11 +60,17 @@ export default function DayColumn({
 
         if (gs.dy >= 0) {
           // Drag DOWN → start = anchor, extend end downward
-          newEnd = Math.min(24, Math.round((anchor + Math.max(0.25, delta)) * 4) / 4);
+          newEnd = Math.min(
+            24,
+            Math.round((anchor + Math.max(0.25, delta)) * 4) / 4,
+          );
           newStart = anchor;
         } else {
           // Drag UP → end = anchor+min, extend start upward
-          newStart = Math.max(0, Math.round((anchor + Math.min(-0.25, delta)) * 4) / 4);
+          newStart = Math.max(
+            0,
+            Math.round((anchor + Math.min(-0.25, delta)) * 4) / 4,
+          );
           newEnd = Math.max(newStart + 0.25, anchor);
         }
 
@@ -114,7 +126,10 @@ export default function DayColumn({
       onPanResponderMove: (_evt, gs) => {
         const delta = gs.dy / hourHeight;
         const currentEnd = draftEndRef.current ?? 2;
-        let newStart = Math.max(0, Math.min(currentEnd - 0.25, dragStartRef.current + delta));
+        let newStart = Math.max(
+          0,
+          Math.min(currentEnd - 0.25, dragStartRef.current + delta),
+        );
         newStart = Math.round(newStart * 4) / 4;
         onDraftMove(newStart, currentEnd);
       },
@@ -139,7 +154,10 @@ export default function DayColumn({
       onPanResponderMove: (_evt, gs) => {
         const delta = gs.dy / hourHeight;
         const currentStart = draftStartRef.current ?? 0;
-        let newEnd = Math.max(currentStart + 0.25, Math.min(24, dragStartRef.current + delta));
+        let newEnd = Math.max(
+          currentStart + 0.25,
+          Math.min(24, dragStartRef.current + delta),
+        );
         newEnd = Math.round(newEnd * 4) / 4;
         onDraftMove(currentStart, newEnd);
       },
@@ -160,12 +178,16 @@ export default function DayColumn({
         setScrollEnabled(false);
         onDragToggle(true);
         dragStartRef.current = draftStartRef.current ?? 0;
-        dragTimeRef.current = (draftEndRef.current ?? 2) - (draftStartRef.current ?? 0);
+        dragTimeRef.current =
+          (draftEndRef.current ?? 2) - (draftStartRef.current ?? 0);
       },
       onPanResponderMove: (_evt, gs) => {
         const delta = gs.dy / hourHeight;
         const duration = dragTimeRef.current;
-        let newStart = Math.max(0, Math.min(24 - duration, dragStartRef.current + delta));
+        let newStart = Math.max(
+          0,
+          Math.min(24 - duration, dragStartRef.current + delta),
+        );
         newStart = Math.round(newStart * 4) / 4;
         onDraftMove(newStart, newStart + duration);
       },
@@ -173,7 +195,11 @@ export default function DayColumn({
         setScrollEnabled(true);
         onDragToggle(false);
         const isTap = Math.abs(gs.dx) < 5 && Math.abs(gs.dy) < 5;
-        if (isTap && draftStartRef.current !== null && draftEndRef.current !== null) {
+        if (
+          isTap &&
+          draftStartRef.current !== null &&
+          draftEndRef.current !== null
+        ) {
           onDraftCreate(draftStartRef.current, draftEndRef.current);
         }
       },
@@ -209,10 +235,7 @@ export default function DayColumn({
       ))}
 
       {/* Events + Draft overlay */}
-      <View
-        className="absolute inset-0"
-        pointerEvents="box-none"
-      >
+      <View className="absolute inset-0" pointerEvents="box-none">
         {/* Saved task events */}
         {tasks.map((evt) => (
           <DraggableEvent
