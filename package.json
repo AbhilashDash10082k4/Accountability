@@ -1,9 +1,11 @@
 {
   "name": "accountability",
   "private": true,
+  "packageManager": "pnpm@11.10.0",
   "scripts": {
     "build": "turbo run build",
     "dev": "turbo run dev",
+    "prebuild": "cd apps/mobile && pnpm exec expo prebuild --clean",
     "lint": "turbo run lint",
     "format": "prettier --write \"**/*.{ts,tsx,md}\"",
     "check-types": "turbo run check-types"
@@ -15,12 +17,6 @@
   },
   "engines": {
     "node": ">=18"
-  },
-  "devEngines": {
-    "packageManager": {
-      "name": "bun",
-      "version": "1.3.14"
-    }
   },
   "workspaces": [
     "apps/*",
