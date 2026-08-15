@@ -1,0 +1,193 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-07-30T14:04:00Z",
+  "title": "Design System: Accountability",
+  "extensions": {
+    "colorMeta": {
+      "background": {
+        "role": "neutral",
+        "displayName": "Abyss",
+        "canonical": "#051424",
+        "tonalRamp": ["#020810", "#031018", "#051424", "#081b30", "#0c2540", "#123050", "#1a4060", "#245070"]
+      },
+      "surface-container": {
+        "role": "neutral",
+        "displayName": "Surface Container",
+        "canonical": "#122131",
+        "tonalRamp": ["#080f18", "#0c1824", "#122131", "#1a2c40", "#233850", "#2d4560", "#385370", "#446180"]
+      },
+      "surface-elevated": {
+        "role": "neutral",
+        "displayName": "Surface Elevated",
+        "canonical": "#0b1c2e",
+        "tonalRamp": ["#050e17", "#081520", "#0b1c2e", "#10253a", "#163048", "#1c3c58", "#244868", "#2c5578"]
+      },
+      "surface-interactive": {
+        "role": "neutral",
+        "displayName": "Surface Interactive",
+        "canonical": "#1c3c60",
+        "tonalRamp": ["#0e1e30", "#142a48", "#1c3c60", "#245078", "#2c6490", "#3478a8", "#3c8cc0", "#44a0d8"]
+      },
+      "on-surface": {
+        "role": "neutral",
+        "displayName": "On-Surface",
+        "canonical": "#d4e4fa",
+        "tonalRamp": ["#6a7280", "#8090a0", "#96aac0", "#acc0dc", "#c0d4f0", "#d4e4fa", "#e4effc", "#f0f6fe"]
+      },
+      "secondary": {
+        "role": "secondary",
+        "displayName": "Stealth Teal",
+        "canonical": "#44e2cd",
+        "tonalRamp": ["#003830", "#005548", "#007d68", "#00a588", "#20c8a8", "#44e2cd", "#80ede0", "#b8f6f0"]
+      },
+      "danger": {
+        "role": "error",
+        "displayName": "Danger Rose",
+        "canonical": "#f43f5e",
+        "tonalRamp": ["#4c0010", "#7a0020", "#a81030", "#d42040", "#f43f5e", "#f87088", "#fc9cb0", "#fec8d4"]
+      },
+      "tertiary": {
+        "role": "tertiary",
+        "displayName": "Instrument Lavender",
+        "canonical": "#bdc2ff",
+        "tonalRamp": ["#2a2e60", "#404580", "#5860a0", "#707cc0", "#8890d8", "#a0a8e8", "#bdc2ff", "#d8dcff"]
+      },
+      "proof-submit": {
+        "role": "primary",
+        "displayName": "Proof Submit Gold",
+        "canonical": "#e0a96d",
+        "tonalRamp": ["#402800", "#604010", "#805820", "#a07030", "#c08840", "#e0a96d", "#f0c498", "#f8dcc0"]
+      }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "Screen titles and hero headlines only. Inter bold." },
+      "title": { "displayName": "Title", "purpose": "Card section headers, view mode labels. Inter bold." },
+      "body": { "displayName": "Body", "purpose": "Goal text, descriptions, default paragraph. Geist regular." },
+      "label": { "displayName": "Label", "purpose": "Status chips, time indicators, tab labels, counts. Geist bold 11px." },
+      "caption": { "displayName": "Caption", "purpose": "Task descriptions, proof type labels. Geist 13px." }
+    },
+    "shadows": [
+      {
+        "name": "tab-bar",
+        "value": "0 -8px 24px rgba(0,0,0,0.15)",
+        "purpose": "Upward diffusion separating tab bar from content."
+      },
+      {
+        "name": "fab",
+        "value": "0 4px 6px rgba(0,0,0,0.3)",
+        "purpose": "Standard floating elevation for block-apps FAB and CTAs."
+      },
+      {
+        "name": "subtle",
+        "value": "0 1px 2px rgba(0,0,0,0.1)",
+        "purpose": "Minimal lift for avatar circles and settings buttons."
+      }
+    ],
+    "motion": [
+      {
+        "name": "spring-sheet",
+        "value": "damping: 20, stiffness: 200",
+        "purpose": "Bottom sheet open/close animation. react-native Animated.spring."
+      }
+    ],
+    "breakpoints": []
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Main action button — save goals, confirm actions. Teal pill.",
+      "html": "<button class=\"ds-btn-primary\">Save Goals</button>",
+      "css": ".ds-btn-primary { background: #44e2cd; color: #051424; padding: 16px 24px; font-family: 'Geist', sans-serif; font-size: 16px; font-weight: 700; border: none; border-radius: 9999px; transition: background 0.15s; cursor: pointer; text-align: center; } .ds-btn-primary:hover { background: #03c6b2; } .ds-btn-primary:focus-visible { outline: 2px solid #44e2cd; outline-offset: 2px; }"
+    },
+    {
+      "name": "Danger FAB",
+      "kind": "button",
+      "refersTo": "button-danger",
+      "description": "Floating action button for app blocking. Rose pill with icon.",
+      "html": "<button class=\"ds-btn-fab\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z\"/><path d=\"M9 12l2 2 4-4\"/></svg><span>Block Apps</span></button>",
+      "css": ".ds-btn-fab { display: inline-flex; align-items: center; gap: 8px; background: #f43f5e; color: #fff; padding: 14px 20px; font-family: 'Geist', sans-serif; font-size: 15px; font-weight: 700; border: none; border-radius: 9999px; box-shadow: 0 4px 6px rgba(0,0,0,0.3); cursor: pointer; transition: background 0.15s, transform 0.1s; } .ds-btn-fab:hover { background: #e11d48; transform: translateY(-1px); } .ds-btn-fab:focus-visible { outline: 2px solid #f43f5e; outline-offset: 2px; }"
+    },
+    {
+      "name": "Ghost Button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Cancel, dismiss, secondary inline actions.",
+      "html": "<button class=\"ds-btn-ghost\">Cancel</button>",
+      "css": ".ds-btn-ghost { background: rgba(255,255,255,0.05); color: #c6c6cb; padding: 12px 16px; font-family: 'Geist', sans-serif; font-size: 13px; font-weight: 700; border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; cursor: pointer; transition: background 0.15s; } .ds-btn-ghost:hover { background: rgba(255,255,255,0.1); } .ds-btn-ghost:focus-visible { outline: 2px solid #44e2cd; outline-offset: 2px; }"
+    },
+    {
+      "name": "Task Card",
+      "kind": "card",
+      "refersTo": "card-surface",
+      "description": "Task item in tasks list. Dark elevated surface with status chip.",
+      "html": "<div class=\"ds-task-card\"><div class=\"ds-task-header\"><span class=\"ds-task-title\">Build auth flow</span><span class=\"ds-status-chip ds-status-progress\">In Progress</span></div><p class=\"ds-task-desc\">Implement Google OAuth with Supabase Auth</p><div class=\"ds-task-time\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><polyline points=\"12 6 12 12 16 14\"/></svg><span>9:00 AM – 10:30 AM (90 min)</span></div></div>",
+      "css": ".ds-task-card { background: #0b1c2e; border: 1px solid rgba(255,255,255,0.05); border-radius: 16px; padding: 20px; font-family: 'Geist', sans-serif; color: #d4e4fa; } .ds-task-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px; } .ds-task-title { font-family: 'Inter', sans-serif; font-size: 16px; font-weight: 700; color: #d4e4fa; } .ds-task-desc { font-size: 13px; color: rgba(198,198,203,0.8); margin: 0 0 12px; } .ds-task-time { display: flex; align-items: center; gap: 8px; font-size: 11px; color: rgba(198,198,203,0.6); } .ds-task-time svg { color: rgba(198,198,203,0.55); }"
+    },
+    {
+      "name": "Status Chip - In Progress",
+      "kind": "chip",
+      "refersTo": "status-chip",
+      "description": "Task status badge. Amber variant for in-progress state.",
+      "html": "<span class=\"ds-status-chip ds-status-progress\">In Progress</span>",
+      "css": ".ds-status-chip { display: inline-block; padding: 6px 12px; border-radius: 9999px; font-family: 'Geist', sans-serif; font-size: 11px; font-weight: 700; border: 1px solid; } .ds-status-progress { background: rgba(245,158,11,0.1); color: #fbbf24; border-color: rgba(245,158,11,0.2); }"
+    },
+    {
+      "name": "Status Chip - Completed",
+      "kind": "chip",
+      "refersTo": "status-chip",
+      "description": "Task status badge. Emerald variant for completed state.",
+      "html": "<span class=\"ds-status-chip ds-status-completed\">Completed</span>",
+      "css": ".ds-status-chip { display: inline-block; padding: 6px 12px; border-radius: 9999px; font-family: 'Geist', sans-serif; font-size: 11px; font-weight: 700; border: 1px solid; } .ds-status-completed { background: rgba(16,185,129,0.1); color: #34d399; border-color: rgba(16,185,129,0.15); }"
+    },
+    {
+      "name": "Text Input",
+      "kind": "input",
+      "refersTo": "input-field",
+      "description": "Dark recessed input for goal editing and proof submission.",
+      "html": "<input class=\"ds-input\" placeholder=\"Where do you see yourself in 5 years?\" />",
+      "css": ".ds-input { width: 100%; background: #051424; color: #d4e4fa; padding: 16px; font-family: 'Geist', sans-serif; font-size: 16px; border: none; border-radius: 12px; outline: none; transition: box-shadow 0.15s; } .ds-input::placeholder { color: #6484a4; } .ds-input:focus { box-shadow: 0 0 0 2px rgba(68,226,205,0.5); }"
+    },
+    {
+      "name": "Tab Bar",
+      "kind": "nav",
+      "refersTo": null,
+      "description": "Bottom navigation with translucent background and teal active state.",
+      "html": "<nav class=\"ds-tab-bar\"><a class=\"ds-tab active\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"currentColor\"><path d=\"M19 4h-1V2h-2v2H8V2H6v2H5c-1.11 0-1.99.9-1.99 2L3 20c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10zM9 14H7v-2h2v2zm4 0h-2v-2h2v2zm4 0h-2v-2h2v2z\"/></svg><span>Calendar</span></a><a class=\"ds-tab\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"M22 11.08V12a10 10 0 1 1-5.93-9.14\"/><polyline points=\"22 4 12 14.01 9 11.01\"/></svg><span>Tasks</span></a><a class=\"ds-tab\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><polyline points=\"22 12 18 12 15 21 9 3 6 12 2 12\"/></svg><span>Analytics</span></a><a class=\"ds-tab\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2\"/><circle cx=\"12\" cy=\"7\" r=\"4\"/></svg><span>Profile</span></a></nav>",
+      "css": ".ds-tab-bar { display: flex; justify-content: space-around; align-items: center; background: rgba(5,20,36,0.92); border-top: 1px solid rgba(255,255,255,0.1); padding: 8px 0 24px; box-shadow: 0 -8px 24px rgba(0,0,0,0.15); } .ds-tab { display: flex; flex-direction: column; align-items: center; gap: 4px; color: rgba(198,198,203,0.55); text-decoration: none; font-family: 'Geist', sans-serif; font-size: 11px; font-weight: 500; letter-spacing: 0.4px; transition: color 0.15s; } .ds-tab:hover { color: rgba(198,198,203,0.8); } .ds-tab.active { color: #44e2cd; } .ds-tab svg { width: 24px; height: 24px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Stealth Dashboard",
+    "overview": "Accountability's visual identity channels covert operations aesthetics — information-dense, low-glow, teal status indicators like instruments in a cockpit. Every element serves mission-critical purpose. The deep navy-black canvas (#051424) recedes so task data and status signals command attention. Color enters sparingly and deliberately: teal for positive system states, amber for in-progress work, rose for overdue urgency, emerald for verified completion.\n\nThe interface density is deliberately high. Calendar grids, task cards, and status chips pack actionable information without decorative padding. Glassmorphic layering through translucent surfaces and subtle white/5 borders creates depth hierarchy without consuming visual bandwidth. This is not a lifestyle app — it is a command-and-control surface for personal execution.",
+    "keyCharacteristics": [
+      "Dark-dominant canvas with surgical teal accent (#44e2cd)",
+      "Information-dense layouts, minimal negative space waste",
+      "Status-driven color coding across all task states",
+      "Glassmorphic card layering with translucent borders",
+      "Two-font system: Inter for headlines/titles, Geist for body/labels"
+    ],
+    "rules": [
+      { "name": "The Signal-to-Noise Rule", "body": "Teal, amber, rose, and emerald are reserved for task-status meaning. Never use them decoratively.", "section": "colors" },
+      { "name": "The Five-Percent Danger Rule", "body": "Rose (#f43f5e) appears only for urgency: carried-forward badges, block-apps action, sign-out confirmation. Must not exceed 5% of any viewport.", "section": "colors" },
+      { "name": "The Two-Font Rule", "body": "Inter for display/title hierarchy. Geist for body/label/caption. No mixing.", "section": "typography" },
+      { "name": "The 11px Floor Rule", "body": "No text below 11px except task-indicator strips in calendar cells (8px, maximum 3 lines visible).", "section": "typography" },
+      { "name": "The Earned Shadow Rule", "body": "Shadows appear only on elements that genuinely float: FAB, tab bar, modals, bottom sheets. Cards and inputs use tonal layering exclusively.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do use the status color map consistently. Every task state maps to exactly one color family.",
+      "Do keep cards at border-white/5 and use bg-surface-elevated (#0b1c2e) for scroll-flow containers.",
+      "Do use Inter for anything ≥20px display size. Use Geist for ≤16px operational text.",
+      "Do anchor floating actions at (bottom: 32, right: 24) with full-radius pill shape.",
+      "Do apply safe-area insets to all edge-touching elements."
+    ],
+    "donts": [
+      "Don't use teal (#44e2cd) for anything other than positive-state signals, active navigation, and primary actions.",
+      "Don't place shadows on scroll-flow cards.",
+      "Don't mix font families within a single text hierarchy level.",
+      "Don't use opacity below 0.3 on out-of-month day numbers.",
+      "Don't add background gradients. Depth comes from discrete surface tiers, never gradual blends."
+    ]
+  }
+}
