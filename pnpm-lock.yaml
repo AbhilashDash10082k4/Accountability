@@ -35,9 +35,21 @@ importers:
       '@react-navigation/native':
         specifier: ^7.1.8
         version: 7.3.14(react-native@0.81.5(@babel/core@7.29.7)(@types/react@19.1.17)(react@19.1.0))(react@19.1.0)
+      '@repo/api-client':
+        specifier: workspace:*
+        version: link:../../packages/api-client
       '@repo/backend':
         specifier: workspace:*
         version: link:../../packages/backend
+      '@repo/domain':
+        specifier: workspace:*
+        version: link:../../packages/domain
+      '@repo/repository-contracts':
+        specifier: workspace:*
+        version: link:../../packages/repository-contracts
+      '@repo/scheduling':
+        specifier: workspace:*
+        version: link:../../packages/scheduling
       '@repo/types':
         specifier: workspace:*
         version: link:../../packages/types
