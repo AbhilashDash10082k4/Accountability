@@ -1,0 +1,12 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true
+  },
+  "include": [
+    "lib/focusos-api.ts",
+    "lib/focusos-local-repository.ts",
+    "lib/focusos-repositories.ts",
+    "lib/supabase-data-gateway.ts"
+  ]
+}
