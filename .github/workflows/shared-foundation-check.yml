@@ -1,0 +1,32 @@
+name: Shared Foundation Checks
+
+on:
+  push:
+    branches:
+      - feat/desktop-mobile-shared-foundation
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  shared-packages:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.10.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Install workspace
+        run: pnpm install --frozen-lockfile
+      - name: Typecheck shared packages
+        run: |
+          pnpm --filter @repo/types check-types
+          pnpm --filter @repo/validation check-types
+          pnpm --filter @repo/domain check-types
+          pnpm --filter @repo/scheduling check-types
+          pnpm --filter @repo/repository-contracts check-types
+          pnpm --filter @repo/api-client check-types
