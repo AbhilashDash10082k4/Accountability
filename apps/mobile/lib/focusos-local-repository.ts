@@ -83,7 +83,8 @@ export class AsyncStorageLocalRepository<T extends SyncRecord> {
       const next = {
         ...record,
         sync: {
-          version: (previous?.sync.version ?? 0) + 1,
+          serverVersion: previous?.sync.serverVersion ?? record.sync.serverVersion ?? 0,
+          localRevision: (previous?.sync.localRevision ?? 0) + 1,
           updatedAt: timestamp,
           deletedAt: null,
           deviceId: this.deviceId,
@@ -96,7 +97,7 @@ export class AsyncStorageLocalRepository<T extends SyncRecord> {
         entityId: next.id,
         operation: "upsert",
         payload: next,
-        baseVersion: previous?.sync.version ?? null,
+        baseVersion: previous?.sync.serverVersion ?? null,
         createdAt: timestamp,
         deviceId: this.deviceId,
         attempts: 0,
@@ -116,7 +117,8 @@ export class AsyncStorageLocalRepository<T extends SyncRecord> {
         ...previous,
         sync: {
           ...previous.sync,
-          version: previous.sync.version + 1,
+          serverVersion: previous.sync.serverVersion,
+          localRevision: previous.sync.localRevision + 1,
           updatedAt: timestamp,
           deletedAt: timestamp,
           deviceId: this.deviceId,
@@ -128,7 +130,7 @@ export class AsyncStorageLocalRepository<T extends SyncRecord> {
         entityId: id,
         operation: "delete",
         payload: null,
-        baseVersion: previous.sync.version,
+        baseVersion: previous.sync.serverVersion,
         createdAt: timestamp,
         deviceId: this.deviceId,
         attempts: 0,
@@ -143,10 +145,31 @@ export class AsyncStorageLocalRepository<T extends SyncRecord> {
     return envelope.outbox.slice(0, Math.max(0, limit));
   }
 
-  async acknowledge(operationIds: readonly string[]): Promise<void> {
+  async acknowledge(
+    acknowledgements: readonly {
+      operationId: string;
+      entityId: string;
+      serverVersion: number;
+      acknowledgedAt: string;
+    }[],
+  ): Promise<void> {
     return this.serializeWrite(async () => {
-      const acknowledged = new Set(operationIds);
       const envelope = await this.read();
+      const acknowledged = new Set(acknowledgements.map((ack) => ack.operationId));
+      for (const ack of acknowledgements) {
+        const record = envelope.records[ack.entityId];
+        if (!record) continue;
+        envelope.records[ack.entityId] = {
+          ...record,
+          sync: {
+            ...record.sync,
+            serverVersion: Math.max(record.sync.serverVersion, ack.serverVersion),
+            updatedAt: record.sync.localRevision === 0
+              ? ack.acknowledgedAt
+              : record.sync.updatedAt,
+          },
+        };
+      }
       envelope.outbox = envelope.outbox.filter((op) => !acknowledged.has(op.operationId));
       await this.persist(envelope);
     });
@@ -181,7 +204,7 @@ export class AsyncStorageLocalRepository<T extends SyncRecord> {
       const local = envelope.records[record.id];
       // Do not overwrite a local record with pending mutations.
       const hasPending = envelope.outbox.some((op) => op.entityId === record.id);
-      if (hasPending || (local && local.sync.version > record.sync.version)) return;
+      if (hasPending || (local && local.sync.serverVersion > record.sync.serverVersion)) return;
       envelope.records[record.id] = record;
       await this.persist(envelope);
     });
