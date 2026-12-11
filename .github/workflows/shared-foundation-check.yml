@@ -30,5 +30,6 @@ jobs:
           pnpm --filter @repo/scheduling check-types
           pnpm --filter @repo/repository-contracts check-types
           pnpm --filter @repo/api-client check-types
+          pnpm --filter @repo/backend exec tsc --noEmit
       - name: Typecheck mobile integration
         run: pnpm --filter accountability check-types:focusos
