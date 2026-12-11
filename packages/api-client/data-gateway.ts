@@ -1,7 +1,7 @@
 /**
  * Transport-neutral remote data gateway.
- * The app-specific adapter wraps the Supabase client; this package does not
- * instantiate Supabase, read environment variables, or own authentication.
+ * The app-specific adapter wraps Supabase; this package does not instantiate
+ * clients, read environment variables, or own authentication.
  */
 export type RemoteTable =
   | "goals"
@@ -11,11 +11,19 @@ export type RemoteTable =
   | "planner_entries"
   | "sync_changes";
 
-export interface RemoteFilter {
+type ComparisonFilter = {
   column: string;
-  operator: "eq" | "neq" | "gt" | "gte" | "lt" | "lte" | "is";
+  operator: "eq" | "neq" | "gt" | "gte" | "lt" | "lte";
   value: string | number | boolean | null;
-}
+};
+
+type IsFilter = {
+  column: string;
+  operator: "is";
+  value: null | boolean;
+};
+
+export type RemoteFilter = ComparisonFilter | IsFilter;
 
 export interface RemoteDataGateway {
   select<T>(table: RemoteTable, filters: readonly RemoteFilter[]): Promise<T[]>;
