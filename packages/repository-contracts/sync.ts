@@ -1,9 +1,16 @@
 import type { SyncOperation } from "@repo/types";
 
+export interface SyncAcknowledgement {
+  operationId: string;
+  entityId: string;
+  serverVersion: number;
+  acknowledgedAt: string;
+}
+
 export interface SyncOutbox {
   enqueue(operation: SyncOperation): Promise<void>;
   peek(limit: number): Promise<SyncOperation[]>;
-  acknowledge(operationIds: string[]): Promise<void>;
+  acknowledge(acknowledgements: SyncAcknowledgement[]): Promise<void>;
   recordFailure(operationId: string, attempts: number): Promise<void>;
 }
 
@@ -17,8 +24,8 @@ export interface SyncConflict<T = unknown> {
   entityId: string;
   local: T;
   remote: T;
-  localVersion: number;
-  remoteVersion: number;
+  localServerVersion: number;
+  remoteServerVersion: number;
 }
 
 export type ConflictResolution<T> =
@@ -29,7 +36,7 @@ export type ConflictResolution<T> =
 
 export interface SyncTransport {
   push(operations: SyncOperation[]): Promise<{
-    acknowledgedOperationIds: string[];
+    acknowledgements: SyncAcknowledgement[];
     conflicts: SyncConflict[];
   }>;
   pull(cursor: string | null): Promise<{
