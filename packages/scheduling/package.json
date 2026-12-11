@@ -1,0 +1,1 @@
+{"name":"@repo/scheduling","version":"1.0.0","private":true,"main":"index.ts","types":"index.ts","exports":{".":"./index.ts","./*":"./*.ts"},"dependencies":{"@repo/types":"workspace:*"},"devDependencies":{"@repo/typescript-config":"workspace:*","typescript":"5.9.2"},"scripts":{"check-types":"tsc --noEmit"}}
