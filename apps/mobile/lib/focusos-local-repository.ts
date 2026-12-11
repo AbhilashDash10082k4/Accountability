@@ -1,5 +1,10 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import type { SyncOperation, SyncMetadata } from "@repo/types";
+import type {
+  SyncAcknowledgement,
+  SyncCursorStore,
+  SyncOutbox,
+} from "@repo/repository-contracts";
 
 type SyncEntity = SyncOperation["entity"];
 type SyncRecord = { id: string; sync: SyncMetadata };
@@ -28,7 +33,8 @@ export interface AsyncStorageRepositoryOptions {
  * This adapter intentionally uses a separate key namespace and does not touch
  * the legacy calendar-task-storage Zustand store or blocking module storage.
  */
-export class AsyncStorageLocalRepository<T extends SyncRecord> {
+export class AsyncStorageLocalRepository<T extends SyncRecord>
+  implements SyncOutbox<T>, SyncCursorStore {
   private readonly key: string;
   private readonly entity: SyncEntity;
   private readonly deviceId: string;
@@ -139,19 +145,27 @@ export class AsyncStorageLocalRepository<T extends SyncRecord> {
     });
   }
 
-  async pendingOperations(limit = 100): Promise<SyncOperation<T>[]> {
+  async enqueue(operation: SyncOperation<T>): Promise<void> {
+    if (operation.entity !== this.entity) {
+      throw new Error(`Cannot enqueue ${operation.entity} in ${this.entity} repository`);
+    }
+    return this.serializeWrite(async () => {
+      const envelope = await this.read();
+      if (!envelope.outbox.some((item) => item.operationId === operation.operationId)) {
+        envelope.outbox.push(operation);
+        await this.persist(envelope);
+      }
+    });
+  }
+
+  async peek(limit: number): Promise<SyncOperation<T>[]> {
     await this.writeQueue;
     const envelope = await this.read();
     return envelope.outbox.slice(0, Math.max(0, limit));
   }
 
   async acknowledge(
-    acknowledgements: readonly {
-      operationId: string;
-      entityId: string;
-      serverVersion: number;
-      acknowledgedAt: string;
-    }[],
+    acknowledgements: SyncAcknowledgement[],
   ): Promise<void> {
     return this.serializeWrite(async () => {
       const envelope = await this.read();
@@ -179,11 +193,11 @@ export class AsyncStorageLocalRepository<T extends SyncRecord> {
     });
   }
 
-  async recordFailure(operationId: string): Promise<void> {
+  async recordFailure(operationId: string, attempts: number): Promise<void> {
     return this.serializeWrite(async () => {
       const envelope = await this.read();
       envelope.outbox = envelope.outbox.map((op) =>
-        op.operationId === operationId ? { ...op, attempts: op.attempts + 1 } : op,
+        op.operationId === operationId ? { ...op, attempts } : op,
       );
       await this.persist(envelope);
     });
