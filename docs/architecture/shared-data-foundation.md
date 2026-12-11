@@ -23,13 +23,13 @@ The desktop adapter remains Tauri/Rust + SQLite. The SQLite implementation is no
 ## Sync metadata
 
 - `serverVersion`: server-authoritative optimistic-concurrency revision.
-- `localRevision`: per-device monotonically increasing local mutation counter.
+- `localRevision`: per-device monotonically increasing local mutation counter; never treat another device's counter as authoritative.
 - `deviceId`: stable installation identity.
 - `deletedAt`: tombstone timestamp; physical deletion waits until retention/replication policy permits it.
 - `SyncOperation.operationId`: idempotency key for retry-safe delivery.
 - `baseVersion`: server revision on which the local mutation was based.
 
-The mobile AsyncStorage adapter writes each entity collection and its pending outbox into one AsyncStorage value. This keeps a record mutation and its outbox entry together in one storage write. It serializes writes within one JS runtime. AsyncStorage does not provide cross-process transactions or relational constraints; do not treat it as SQLite.
+The mobile AsyncStorage adapter writes each entity collection and its pending outbox into one AsyncStorage value. Remote payload serializers must omit the device-local `localRevision` field. This keeps a record mutation and its outbox entry together in one storage write. It serializes writes within one JS runtime. AsyncStorage does not provide cross-process transactions or relational constraints; do not treat it as SQLite.
 
 ## Sync sequence (not yet activated)
 
@@ -43,7 +43,7 @@ The mobile AsyncStorage adapter writes each entity collection and its pending ou
 
 ## Supabase and schema boundary
 
-The current repository uses Supabase Auth in the mobile app and Prisma/PostgreSQL through the server package. Existing Prisma models are `Aim`, `Task`, `FocusSession`, `TaskSessions`, and `UserGoal`; there is no existing `Project` or desktop `PlannerEntry` model in the checked schema. The API gateway is deliberately transport-neutral. Before enabling sync, add and review a migration that maps the canonical Goal/Project/Task/Session/Planner model to the existing PostgreSQL schema without breaking the classic Accountability API.
+The current repository uses Supabase Auth in the mobile app and Prisma/PostgreSQL through the server package. Existing Prisma models are `Aim`, `Task`, `FocusSession`, `TaskSessions`, and `UserGoal`; there is no existing `Project` or desktop `PlannerEntry` model in the checked schema. The API gateway is deliberately transport-neutral, with an authenticated mobile Supabase adapter wired to the existing publishable-key client. The adapter is infrastructure only: do not call it until the FocusOS tables and RLS policies exist. Before enabling sync, add and review a migration that maps the canonical Goal/Project/Task/Session/Planner model to PostgreSQL without breaking the classic Accountability API.
 
 Do not place Supabase service-role credentials in either client. Prefer authenticated server sync endpoints or tightly scoped RLS policies.
 
