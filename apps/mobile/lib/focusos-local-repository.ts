@@ -230,7 +230,14 @@ export class AsyncStorageLocalRepository<T extends SyncRecord>
       // Do not overwrite a local record with pending mutations.
       const hasPending = envelope.outbox.some((op) => op.entityId === record.id);
       if (hasPending || (local && local.sync.serverVersion > record.sync.serverVersion)) return;
-      envelope.records[record.id] = record;
+      envelope.records[record.id] = {
+        ...record,
+        sync: {
+          ...record.sync,
+          // A remote device's local counter is not meaningful on this device.
+          localRevision: local?.sync.localRevision ?? 0,
+        },
+      };
       await this.persist(envelope);
     });
   }
