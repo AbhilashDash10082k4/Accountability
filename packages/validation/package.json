@@ -10,5 +10,8 @@
   "devDependencies": {
     "@repo/typescript-config": "workspace:*",
     "typescript": "^5.0.0"
+  },
+  "scripts": {
+    "check-types": "tsc --noEmit"
   }
 }
