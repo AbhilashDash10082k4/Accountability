@@ -170,7 +170,14 @@ export class AsyncStorageLocalRepository<T extends SyncRecord>
     return this.serializeWrite(async () => {
       const envelope = await this.read();
       const acknowledged = new Set(acknowledgements.map((ack) => ack.operationId));
+      const latestAckByEntity = new Map<string, SyncAcknowledgement>();
       for (const ack of acknowledgements) {
+        const previousAck = latestAckByEntity.get(ack.entityId);
+        if (!previousAck || ack.serverVersion > previousAck.serverVersion) {
+          latestAckByEntity.set(ack.entityId, ack);
+        }
+      }
+      for (const ack of latestAckByEntity.values()) {
         const record = envelope.records[ack.entityId];
         if (!record) continue;
         envelope.records[ack.entityId] = {
@@ -184,7 +191,7 @@ export class AsyncStorageLocalRepository<T extends SyncRecord>
       envelope.outbox = envelope.outbox
         .filter((op) => !acknowledged.has(op.operationId))
         .map((op) => {
-          const ack = acknowledgements.find((item) => item.entityId === op.entityId);
+          const ack = latestAckByEntity.get(op.entityId);
           return ack && (op.baseVersion === null || op.baseVersion < ack.serverVersion)
             ? { ...op, baseVersion: ack.serverVersion }
             : op;
