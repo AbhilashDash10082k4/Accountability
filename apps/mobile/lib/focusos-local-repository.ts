@@ -164,13 +164,17 @@ export class AsyncStorageLocalRepository<T extends SyncRecord> {
           sync: {
             ...record.sync,
             serverVersion: Math.max(record.sync.serverVersion, ack.serverVersion),
-            updatedAt: record.sync.localRevision === 0
-              ? ack.acknowledgedAt
-              : record.sync.updatedAt,
           },
         };
       }
-      envelope.outbox = envelope.outbox.filter((op) => !acknowledged.has(op.operationId));
+      envelope.outbox = envelope.outbox
+        .filter((op) => !acknowledged.has(op.operationId))
+        .map((op) => {
+          const ack = acknowledgements.find((item) => item.entityId === op.entityId);
+          return ack && (op.baseVersion === null || op.baseVersion < ack.serverVersion)
+            ? { ...op, baseVersion: ack.serverVersion }
+            : op;
+        });
       await this.persist(envelope);
     });
   }
