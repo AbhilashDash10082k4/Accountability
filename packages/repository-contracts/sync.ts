@@ -7,9 +7,9 @@ export interface SyncAcknowledgement {
   acknowledgedAt: string;
 }
 
-export interface SyncOutbox {
-  enqueue(operation: SyncOperation): Promise<void>;
-  peek(limit: number): Promise<SyncOperation[]>;
+export interface SyncOutbox<TPayload = unknown> {
+  enqueue(operation: SyncOperation<TPayload>): Promise<void>;
+  peek(limit: number): Promise<SyncOperation<TPayload>[]>;
   acknowledge(acknowledgements: SyncAcknowledgement[]): Promise<void>;
   recordFailure(operationId: string, attempts: number): Promise<void>;
 }
