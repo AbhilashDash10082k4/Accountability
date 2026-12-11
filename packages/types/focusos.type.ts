@@ -10,7 +10,10 @@ export type FocusPriority = "P0" | "P1" | "P2" | "P3";
 export type PlanHorizon = "week" | "month" | "year" | "long_term";
 
 export interface SyncMetadata {
-  version: number;
+  /** Server-authoritative revision used for optimistic concurrency. */
+  serverVersion: number;
+  /** Per-device local mutation counter; never compare across devices. */
+  localRevision: number;
   updatedAt: string;
   deletedAt: string | null;
   deviceId: string;
