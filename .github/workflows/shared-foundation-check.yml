@@ -31,4 +31,4 @@ jobs:
           pnpm --filter @repo/repository-contracts check-types
           pnpm --filter @repo/api-client check-types
       - name: Typecheck mobile integration
-        run: pnpm --filter accountability check-types
+        run: pnpm --filter accountability check-types:focusos
