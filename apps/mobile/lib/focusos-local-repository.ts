@@ -138,11 +138,12 @@ export class SQLiteLocalRepository<T extends SyncRecord> implements SyncOutbox<T
 
   async softDelete(id: string): Promise<void> {
     return this.serialize(async () => {
-      const existing = await this.getById(id);
-      if (!existing) return;
+      const db = await getAppDatabase();
+      const existingRow = await db.getFirstAsync<SqlRow>(`SELECT * FROM ${TABLES[this.entity]} WHERE id=? AND deleted_at IS NULL`, id);
+      if (!existingRow) return;
+      const existing = fromSqlRow<T>(this.entity, existingRow);
       const timestamp = this.now().toISOString();
       const deleted = { ...existing, sync: { ...existing.sync, localRevision: existing.sync.localRevision + 1, updatedAt: timestamp, deletedAt: timestamp, deviceId: this.deviceId }} as T;
-      const db = await getAppDatabase();
       await db.withTransactionAsync(async () => {
         await this.writeRecord(deleted, "delete");
       });
