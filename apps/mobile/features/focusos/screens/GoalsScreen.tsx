@@ -1,0 +1,44 @@
+import React, { useMemo, useState } from "react";
+import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { useRouter } from "expo-router";
+import { useFocusOSData } from "../hooks/useFocusOSData";
+import CreateItemModal from "../components/CreateItemModal";
+import type { FocusGoal } from "@repo/types";
+
+export default function GoalsScreen() {
+  const router = useRouter();
+  const {goals,projects,tasks,loading,error,createGoal,createProject,createTask} = useFocusOSData();
+  const [selected,setSelected] = useState<FocusGoal|null>(null);
+  const [showGoalModal,setShowGoalModal] = useState(false);
+  const [showProjectModal,setShowProjectModal] = useState(false);
+  const [showTaskModal,setShowTaskModal] = useState(false);
+  const linkedProjects = useMemo(()=>selected ? projects.filter(p=>p.goalId===selected.id):[],[selected,projects]);
+  const linkedTasks = useMemo(()=>selected ? tasks.filter(t=>t.goalId===selected.id || linkedProjects.some(p=>p.id===t.projectId)) : [],[selected,tasks,linkedProjects]);
+  if(loading)return <View className="flex-1 items-center justify-center bg-[#051424]"><ActivityIndicator color="#44e2cd"/></View>;
+  return <View className="flex-1 bg-[#051424]"><ScrollView contentContainerStyle={{padding:20,paddingBottom:100}}>
+    <View className="mb-6 flex-row items-center justify-between"><View><Text className="text-[10px] font-bold uppercase tracking-[2px] text-[#44e2cd]">LONG-TERM</Text><Text className="mt-1 text-2xl font-bold text-[#d4e4fa]">{selected?.title ?? "Goals"}</Text><Text className="mt-1 text-xs text-white/45">{selected ? "Goal dashboard" : "Turn long-term outcomes into projects and tasks."}</Text></View><Pressable onPress={()=>selected?setShowProjectModal(true):setShowGoalModal(true)} className="h-11 w-11 items-center justify-center rounded-2xl bg-[#44e2cd]"><Ionicons name="add" size={24} color="#051424"/></Pressable></View>
+    {error?<Text className="mb-3 text-sm text-rose-400">{error}</Text>:null}
+    {selected ? <>
+      <Pressable onPress={()=>setSelected(null)} className="mb-4 flex-row items-center gap-2"><Ionicons name="arrow-back" size={16} color="#44e2cd"/><Text className="text-sm font-semibold text-[#44e2cd]">All goals</Text></Pressable>
+      <View className="mb-4 rounded-2xl border border-white/10 bg-[#0b1c2e] p-4">
+        <View className="flex-row items-center justify-between"><Text className="text-xs font-semibold uppercase text-white/50">Goal progress</Text><Text className="text-2xl font-bold text-[#44e2cd]">{linkedTasks.length?Math.round(linkedTasks.filter(t=>t.status==="completed").length/linkedTasks.length*100):0}%</Text></View>
+        <View className="mt-3 h-2 overflow-hidden rounded-full bg-white/10"><View className="h-full rounded-full bg-[#44e2cd]" style={{width:`${linkedTasks.length?linkedTasks.filter(t=>t.status==="completed").length/linkedTasks.length*100:0}%`}}/></View>
+        <View className="mt-4 flex-row gap-2"><View className="flex-1 rounded-xl bg-white/5 p-3"><Text className="text-xs text-white/50">Projects</Text><Text className="mt-1 text-xl font-bold text-[#d4e4fa]">{linkedProjects.length}</Text></View><View className="flex-1 rounded-xl bg-white/5 p-3"><Text className="text-xs text-white/50">Tasks</Text><Text className="mt-1 text-xl font-bold text-[#d4e4fa]">{linkedTasks.length}</Text></View><View className="flex-1 rounded-xl bg-white/5 p-3"><Text className="text-xs text-white/50">Completed</Text><Text className="mt-1 text-xl font-bold text-[#44e2cd]">{linkedTasks.filter(t=>t.status==="completed").length}</Text></View></View>
+      </View>
+      <View className="mb-3 flex-row items-center justify-between"><Text className="text-base font-bold text-[#d4e4fa]">Related projects</Text><Pressable onPress={()=>setShowProjectModal(true)}><Text className="text-xs font-semibold text-[#44e2cd]">+ Add project</Text></Pressable></View>
+      {linkedProjects.map(project=><Pressable key={project.id} onPress={()=>router.push({pathname:"/(tabs)/projects",params:{projectId:project.id}})} className="mb-2 flex-row items-center justify-between rounded-xl border border-white/10 bg-[#0b1c2e] p-4"><View><Text className="font-semibold text-[#d4e4fa]">{project.name}</Text><Text className="mt-1 text-xs capitalize text-white/45">{project.status} · {tasks.filter(t=>t.projectId===project.id).length} tasks</Text></View><Ionicons name="chevron-forward" size={18} color="#44e2cd"/></Pressable>)}
+      <View className="mb-3 mt-5 flex-row items-center justify-between"><Text className="text-base font-bold text-[#d4e4fa]">Goal tasks</Text><Pressable onPress={()=>setShowTaskModal(true)}><Text className="text-xs font-semibold text-[#44e2cd]">+ Add task</Text></Pressable></View>
+      {linkedTasks.map(task=><View key={task.id} className="mb-2 rounded-xl border border-white/10 bg-[#0b1c2e] p-4"><Text className="font-semibold text-[#d4e4fa]">{task.title}</Text><Text className="mt-1 text-xs capitalize text-white/45">{task.status} · {task.priority}</Text></View>)}
+    </>: goals.length?goals.map(goal=>{
+      const goalProjects=projects.filter(p=>p.goalId===goal.id);
+      const goalTasks=tasks.filter(t=>t.goalId===goal.id || goalProjects.some(p=>p.id===t.projectId));
+      const progress=goalTasks.length?Math.round(goalTasks.filter(t=>t.status==="completed").length/goalTasks.length*100):goal.progressPercent;
+      return <Pressable key={goal.id} onPress={()=>setSelected(goal)} className="mb-3 rounded-2xl border border-white/10 bg-[#0b1c2e] p-4"><View className="flex-row items-start justify-between"><View className="flex-1 pr-3"><Text className="text-base font-bold text-[#d4e4fa]">{goal.title}</Text><Text className="mt-1 text-xs capitalize text-white/45">{goal.category} · {goal.status}</Text></View><Ionicons name="chevron-forward" size={18} color="#44e2cd"/></View><View className="mt-4 h-1.5 overflow-hidden rounded-full bg-white/10"><View className="h-full bg-[#44e2cd]" style={{width:`${progress}%`}}/></View><Text className="mt-2 text-[11px] text-white/45">{progress}% · {goalProjects.length} projects · {goalTasks.length} tasks</Text></Pressable>;
+    }):<View className="items-center rounded-2xl border border-dashed border-white/15 px-6 py-12"><Ionicons name="flag-outline" size={34} color="#64748b"/><Text className="mt-3 font-semibold text-[#d4e4fa]">No long-term goals</Text><Text className="mt-1 text-center text-xs text-white/45">Create a goal, then connect projects and tasks to it.</Text></View>}
+  </ScrollView>
+  <CreateItemModal visible={showGoalModal} title="Create long-term goal" placeholder="Goal title" onClose={()=>setShowGoalModal(false)} onSave={createGoal}/>
+  <CreateItemModal visible={showProjectModal} title="Create project for goal" placeholder="Project name" onClose={()=>setShowProjectModal(false)} onSave={(name)=>createProject(name,selected?.id??null)}/>
+  <CreateItemModal visible={showTaskModal} title="Add goal task" placeholder="Task title" onClose={()=>setShowTaskModal(false)} onSave={(name)=>createTask(name,null,selected?.id??null,new Date().toISOString().slice(0,10))}/>
+  </View>;
+}
