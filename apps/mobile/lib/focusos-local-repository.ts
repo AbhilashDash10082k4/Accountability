@@ -1,4 +1,4 @@
-import AsyncStorage from "@react-native-async-storage/async-storage";
+import SQLiteStorage from "expo-sqlite/kv-store";
 import type { SyncOperation, SyncMetadata } from "@repo/types";
 import type {
   SyncAcknowledgement,
@@ -16,7 +16,7 @@ interface StorageEnvelope<T extends SyncRecord> {
   cursor: string | null;
 }
 
-export interface AsyncStorageRepositoryOptions {
+export interface SQLiteStorageRepositoryOptions {
   /** Must be a stable per-install identifier, persisted by the caller. */
   deviceId: string;
   entity: SyncEntity;
@@ -28,12 +28,12 @@ export interface AsyncStorageRepositoryOptions {
 /**
  * Local-first, single-key collection store for the new FocusOS workflow.
  * Entity records and their outbox operations are persisted together in one
- * AsyncStorage value, avoiding split writes between record and outbox.
+ * SQLite key-value row, avoiding split writes between record and outbox.
  *
  * This adapter intentionally uses a separate key namespace and does not touch
  * the legacy calendar-task-storage Zustand store or blocking module storage.
  */
-export class AsyncStorageLocalRepository<T extends SyncRecord>
+export class SQLiteLocalRepository<T extends SyncRecord>
   implements SyncOutbox<T>, SyncCursorStore {
   private readonly key: string;
   private readonly entity: SyncEntity;
