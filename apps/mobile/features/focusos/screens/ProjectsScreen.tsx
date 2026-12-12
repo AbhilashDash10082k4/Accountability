@@ -5,6 +5,7 @@ import { useEffect } from "react";
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusOSData } from "../hooks/useFocusOSData";
 import CreateItemModal from "../components/CreateItemModal";
+import CreateProjectModal from "../components/CreateProjectModal";
 import type { FocusProject } from "@repo/types";
 
 export default function ProjectsScreen() {
@@ -45,7 +46,7 @@ export default function ProjectsScreen() {
         }) : <View className="items-center rounded-2xl border border-dashed border-white/15 px-6 py-12"><Ionicons name="folder-open-outline" size={34} color="#64748b"/><Text className="mt-3 font-semibold text-[#d4e4fa]">No projects yet</Text><Text className="mt-1 text-center text-xs text-white/45">Create your first project to organize related tasks.</Text></View>}
       </>}
     </ScrollView>
-    <CreateItemModal visible={showProjectModal} title="Create project" placeholder="Project name" onClose={()=>setShowProjectModal(false)} onSave={createProject}/>
+    <CreateProjectModal visible={showProjectModal} onClose={()=>setShowProjectModal(false)} onSave={(name,date)=>createProject(name,null,date)}/>
     <CreateItemModal visible={showTaskModal} title="Add project task" placeholder="Task title" onClose={()=>setShowTaskModal(false)} onSave={(title)=>createTask(title,selected?.id ?? null,selected?.goalId ?? null,new Date().toISOString().slice(0,10))}/>
   </View>;
 }
