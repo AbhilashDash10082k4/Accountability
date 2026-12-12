@@ -92,6 +92,7 @@ export default function GoogleCalendarComponent() {
     setDraftEnd(null);
     setSelectedDate(date);
     setViewMode("day");
+    router.push({ pathname: "/day-analytics", params: { date: toDateKey(date) } });
   };
 
   // Filter tasks for the selected day (for hourly view)
