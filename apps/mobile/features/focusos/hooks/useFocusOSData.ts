@@ -69,6 +69,7 @@ export function useFocusOSData() {
   const createTask = useCallback(async (title: string, projectId: string | null = null, goalId: string | null = null, scheduledDate: string | null = null) => {
     if (!userId) throw new Error("Sign in to create a task.");
     const repos = await createFocusOSLocalRepositories();
+    const deviceId = await getDeviceId();
     const now = new Date().toISOString();
     const item: FocusTask = {
       id: randomUUID(), userId, projectId, goalId, title, description: null, category: "General",
