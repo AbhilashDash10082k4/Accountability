@@ -44,6 +44,7 @@ export function useFocusOSData() {
   const createGoal = useCallback(async (title: string, description = "") => {
     if (!userId) throw new Error("Sign in to create a goal.");
     const repos = await createFocusOSLocalRepositories();
+    const deviceId = await getDeviceId();
     const now = new Date().toISOString();
     const item: FocusGoal = {
       id: randomUUID(), userId, title, description: description || null, category: "Personal",
@@ -59,7 +60,7 @@ export function useFocusOSData() {
     const now = new Date().toISOString();
     const item: FocusProject = {
       id: randomUUID(), userId, goalId, name: title, description: null, status: "active",
-      targetDate: null, createdAt: now, updatedAt: now, sync: makeSync("mobile"),
+      targetDate: null, createdAt: now, updatedAt: now, sync: makeSync(deviceId),
     };
     await repos.projects.upsert(item); await refresh();
   }, [userId,refresh]);
