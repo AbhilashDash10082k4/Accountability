@@ -7,6 +7,11 @@
     "lib/focusos-api.ts",
     "lib/focusos-local-repository.ts",
     "lib/focusos-repositories.ts",
-    "lib/supabase-data-gateway.ts"
+    "lib/supabase-data-gateway.ts",
+    "features/calendar/components/Calendar.tsx",
+    "features/calendar/components/HourlyView.tsx",
+    "features/tasks/components/TaskCard.tsx",
+    "features/tasks/TasksScreen.tsx",
+    "app/day-analytics.tsx"
   ]
 }
