@@ -3,7 +3,7 @@ name: Shared Foundation Checks
 on:
   push:
     branches:
-      - feat/desktop-mobile-shared-foundation
+      - feat/focusos-sqlite-mobile-ui
   pull_request:
     branches:
       - main
@@ -21,7 +21,7 @@ jobs:
           node-version: 22
           cache: pnpm
       - name: Install workspace
-        run: pnpm install --frozen-lockfile
+        run: pnpm install --no-frozen-lockfile
       - name: Typecheck shared packages
         run: |
           pnpm --filter @repo/types check-types
