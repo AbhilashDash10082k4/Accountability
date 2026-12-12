@@ -5,12 +5,16 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { useTaskStore } from "@/features/calendar/store/calendar-store";
 import { TaskCard } from "@/features/tasks/components";
+import { useFocusOSData } from "@/features/focusos/hooks/useFocusOSData";
 
 export default function DayAnalyticsScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ date?: string }>();
   const date = typeof params.date === "string" ? params.date : "";
   const tasks = useTaskStore((state) => state.tasks);
+  const { tasks: focusTasks, projects } = useFocusOSData();
+  const scheduledFocusTasks = useMemo(() => focusTasks.filter((task) => task.scheduledDate === date), [focusTasks, date]);
+  const scheduledProjects = useMemo(() => projects.filter((project) => project.targetDate === date), [projects, date]);
   const updateTask = useTaskStore((state) => state.updateTask);
   const submitProof = useTaskStore((state) => state.submitProof);
 
@@ -21,7 +25,7 @@ export default function DayAnalyticsScreen() {
     task.status === "PROOF_PENDING" || task.status === "VERIFICATION_PENDING",
   ).length;
   const pending = dayTasks.filter((task) => task.status === "PENDING").length;
-  const totalMinutes = dayTasks.reduce((sum, task) => sum + Math.max(0, (task.endTime - task.startTime) * 60), 0);
+  const totalMinutes = dayTasks.reduce((sum, task) => sum + Math.max(0, (task.endTime - task.startTime) * 60), 0) + scheduledFocusTasks.reduce((sum, task) => sum + task.plannedMinutes, 0);
 
   const title = date
     ? new Date(date + "T00:00:00").toLocaleDateString(undefined, {
@@ -44,7 +48,7 @@ export default function DayAnalyticsScreen() {
       <ScrollView className="flex-1" contentContainerStyle={{ padding: 20, paddingBottom: 48 }}>
         <View className="flex-row flex-wrap gap-3 mb-6">
           {[
-            ["Scheduled", dayTasks.length, "#60a5fa"],
+            ["Scheduled", dayTasks.length + scheduledFocusTasks.length, "#60a5fa"],
             ["Completed", completed, "#34d399"],
             ["In progress", inProgress, "#fbbf24"],
             ["Pending", pending, "#94a3b8"],
@@ -73,6 +77,28 @@ export default function DayAnalyticsScreen() {
             <Ionicons name="calendar-outline" size={36} color="#64748b" />
             <Text className="mt-3 text-sm font-semibold text-[#d4e4fa]">No tasks scheduled</Text>
             <Text className="mt-1 text-center text-xs text-white/45">There are no task records for this date.</Text>
+          </View>
+        )}
+        {scheduledProjects.length > 0 && (
+          <View className="mt-6">
+            <Text className="mb-3 text-base font-bold text-[#d4e4fa]">Scheduled projects</Text>
+            {scheduledProjects.map((project) => (
+              <View key={project.id} className="mb-2 rounded-xl border border-violet-300/15 bg-violet-300/5 p-4">
+                <Text className="font-semibold text-[#d4e4fa]">{project.name}</Text>
+                <Text className="mt-1 text-xs capitalize text-white/45">{project.status} · target date</Text>
+              </View>
+            ))}
+          </View>
+        )}
+        {scheduledFocusTasks.length > 0 && (
+          <View className="mt-6">
+            <Text className="mb-3 text-base font-bold text-[#d4e4fa]">FocusOS scheduled tasks</Text>
+            {scheduledFocusTasks.map((task) => (
+              <View key={task.id} className="mb-2 rounded-xl border border-white/10 bg-[#0b1c2e] p-4">
+                <Text className="font-semibold text-[#d4e4fa]">{task.title}</Text>
+                <Text className="mt-1 text-xs capitalize text-white/45">{task.status} · {task.priority} · {task.plannedMinutes} min</Text>
+              </View>
+            ))}
           </View>
         )}
         <Text className="mt-4 text-[10px] leading-4 text-white/40">
