@@ -51,16 +51,18 @@ export default function TasksScreen() {
   );
 
   const dailyTasks = useMemo(
-    () => tasks.filter((t) => t.date === selectedDateKey),
+    () => tasks
+      .filter((t) => t.date === selectedDateKey)
+      .sort((a, b) => a.startTime - b.startTime),
     [tasks, selectedDateKey],
   );
 
   const carriedForwardTasks = useMemo(() => {
     const todayStr = toDateKey(new Date());
     if (selectedDateKey < todayStr) return [];
-    return tasks.filter(
-      (t) => t.date < selectedDateKey && t.status !== "COMPLETED",
-    );
+    return tasks
+      .filter((t) => t.date < selectedDateKey && t.status !== "COMPLETED")
+      .sort((a, b) => a.date.localeCompare(b.date) || a.startTime - b.startTime);
   }, [tasks, selectedDateKey]);
 
   // Compute if any tasks are pending (used for locking app selector)
