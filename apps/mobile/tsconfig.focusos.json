@@ -12,6 +12,7 @@
     "features/calendar/components/HourlyView.tsx",
     "features/tasks/components/TaskCard.tsx",
     "features/tasks/TasksScreen.tsx",
-    "app/day-analytics.tsx"
+    "app/day-analytics.tsx",
+    "nativewind-env.d.ts"
   ]
 }
