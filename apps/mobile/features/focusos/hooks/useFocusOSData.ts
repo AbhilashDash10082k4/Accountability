@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
 import { randomUUID } from "expo-crypto";
+import { getItemAsync, setItemAsync } from "expo-secure-store";
 import { supabase } from "@/lib/supabase";
 import { createFocusOSLocalRepositories } from "@/lib/focusos-repositories";
 import type { FocusGoal, FocusProject, FocusTask, SyncMetadata } from "@repo/types";
 
+const DEVICE_ID_KEY = "focusos.device-id";
+async function getDeviceId() { const existing = await getItemAsync(DEVICE_ID_KEY); if (existing) return existing; const id = randomUUID(); await setItemAsync(DEVICE_ID_KEY,id); return id; }
 function makeSync(deviceId: string): SyncMetadata {
   return { serverVersion: 0, localRevision: 0, updatedAt: new Date().toISOString(), deletedAt: null, deviceId };
 }
@@ -45,7 +48,7 @@ export function useFocusOSData() {
     const item: FocusGoal = {
       id: randomUUID(), userId, title, description: description || null, category: "Personal",
       status: "active", targetDate: null, progressMode: "tasks", progressPercent: 0,
-      createdAt: now, updatedAt: now, sync: makeSync("mobile"),
+      createdAt: now, updatedAt: now, sync: makeSync(deviceId),
     };
     await repos.goals.upsert(item); await refresh();
   }, [userId,refresh]);
