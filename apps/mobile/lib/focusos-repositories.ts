@@ -3,7 +3,7 @@ import { getItemAsync, setItemAsync } from "expo-secure-store";
 import type {
   FocusGoal, FocusProject, FocusTask, FocusTaskSession, PlannerEntry,
 } from "@repo/types";
-import { AsyncStorageLocalRepository } from "./focusos-local-repository";
+import { SQLiteLocalRepository } from "./focusos-local-repository";
 
 const DEVICE_ID_KEY = "focusos.device-id";
 
