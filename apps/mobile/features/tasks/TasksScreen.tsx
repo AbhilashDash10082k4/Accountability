@@ -190,6 +190,22 @@ export default function TasksScreen() {
           style={{ flex: 1, backgroundColor: "#051424" }}
           contentContainerStyle={{ padding: 24, paddingBottom: 80 }}
         >
+          <View style={{ marginBottom: 22 }}>
+            <Text style={{ color: "#44e2cd", fontSize: 10, fontWeight: "800", letterSpacing: 2 }}>FOCUSOS · DAILY OVERVIEW</Text>
+            <Text style={{ color: "#d4e4fa", fontSize: 24, fontWeight: "800", marginTop: 5 }}>Today</Text>
+            <View style={{ flexDirection: "row", gap: 9, marginTop: 15 }}>
+              {[
+                { label: "Scheduled", value: dailyTasks.length + carriedForwardTasks.length },
+                { label: "Completed", value: dailyTasks.filter((t) => t.status === "COMPLETED").length + carriedForwardTasks.filter((t) => t.status === "COMPLETED").length },
+                { label: "Remaining", value: dailyTasks.filter((t) => t.status !== "COMPLETED").length + carriedForwardTasks.filter((t) => t.status !== "COMPLETED").length },
+              ].map((metric) => (
+                <View key={metric.label} style={{ flex: 1, backgroundColor: "#0b1c2e", borderWidth: 1, borderColor: "rgba(255,255,255,0.08)", borderRadius: 14, padding: 12 }}>
+                  <Text style={{ color: "rgba(255,255,255,0.48)", fontSize: 10 }}>{metric.label}</Text>
+                  <Text style={{ color: "#d4e4fa", fontSize: 22, fontWeight: "800", marginTop: 4 }}>{metric.value}</Text>
+                </View>
+              ))}
+            </View>
+          </View>
           {/* Carried Forward */}
           {carriedForwardTasks.length > 0 && (
             <View style={{ marginBottom: 24 }}>
