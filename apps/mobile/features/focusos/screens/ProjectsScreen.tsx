@@ -1,13 +1,17 @@
 import React, { useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-native";
+import { useLocalSearchParams } from "expo-router";
+import { useEffect } from "react";
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusOSData } from "../hooks/useFocusOSData";
 import CreateItemModal from "../components/CreateItemModal";
 import type { FocusProject } from "@repo/types";
 
 export default function ProjectsScreen() {
+  const params = useLocalSearchParams<{projectId?:string}>();
   const { projects,goals,tasks,loading,error,createProject,createTask } = useFocusOSData();
   const [selected,setSelected] = useState<FocusProject | null>(null);
+  useEffect(()=>{ if(params.projectId){ const found=projects.find(p=>p.id===params.projectId); if(found)setSelected(found); } },[params.projectId,projects]);
   const [showProjectModal,setShowProjectModal] = useState(false);
   const [showTaskModal,setShowTaskModal] = useState(false);
   const selectedTasks = useMemo(() => selected ? tasks.filter((task) => task.projectId === selected.id) : [],[selected,tasks]);
