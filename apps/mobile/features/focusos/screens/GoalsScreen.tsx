@@ -4,6 +4,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useFocusOSData } from "../hooks/useFocusOSData";
 import CreateItemModal from "../components/CreateItemModal";
+import CreateProjectModal from "../components/CreateProjectModal";
 import type { FocusGoal } from "@repo/types";
 
 export default function GoalsScreen() {
@@ -38,7 +39,7 @@ export default function GoalsScreen() {
     }):<View className="items-center rounded-2xl border border-dashed border-white/15 px-6 py-12"><Ionicons name="flag-outline" size={34} color="#64748b"/><Text className="mt-3 font-semibold text-[#d4e4fa]">No long-term goals</Text><Text className="mt-1 text-center text-xs text-white/45">Create a goal, then connect projects and tasks to it.</Text></View>}
   </ScrollView>
   <CreateItemModal visible={showGoalModal} title="Create long-term goal" placeholder="Goal title" onClose={()=>setShowGoalModal(false)} onSave={createGoal}/>
-  <CreateItemModal visible={showProjectModal} title="Create project for goal" placeholder="Project name" onClose={()=>setShowProjectModal(false)} onSave={(name)=>createProject(name,selected?.id??null)}/>
+  <CreateProjectModal visible={showProjectModal} title="Create project for goal" onClose={()=>setShowProjectModal(false)} onSave={(name,date)=>createProject(name,selected?.id??null,date)}/>
   <CreateItemModal visible={showTaskModal} title="Add goal task" placeholder="Task title" onClose={()=>setShowTaskModal(false)} onSave={(name)=>createTask(name,null,selected?.id??null,new Date().toISOString().slice(0,10))}/>
   </View>;
 }
