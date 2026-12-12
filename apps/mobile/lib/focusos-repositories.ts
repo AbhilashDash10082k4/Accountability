@@ -21,10 +21,10 @@ export async function createFocusOSLocalRepositories() {
   const common = { deviceId, createId: randomUUID };
 
   return {
-    goals: new AsyncStorageLocalRepository<FocusGoal>({ ...common, entity: "goal" }),
-    projects: new AsyncStorageLocalRepository<FocusProject>({ ...common, entity: "project" }),
-    tasks: new AsyncStorageLocalRepository<FocusTask>({ ...common, entity: "task" }),
-    sessions: new AsyncStorageLocalRepository<FocusTaskSession>({ ...common, entity: "taskSession" }),
-    plannerEntries: new AsyncStorageLocalRepository<PlannerEntry>({ ...common, entity: "plannerEntry" }),
+    goals: new SQLiteLocalRepository<FocusGoal>({ ...common, entity: "goal" }),
+    projects: new SQLiteLocalRepository<FocusProject>({ ...common, entity: "project" }),
+    tasks: new SQLiteLocalRepository<FocusTask>({ ...common, entity: "task" }),
+    sessions: new SQLiteLocalRepository<FocusTaskSession>({ ...common, entity: "taskSession" }),
+    plannerEntries: new SQLiteLocalRepository<PlannerEntry>({ ...common, entity: "plannerEntry" }),
   };
 }
