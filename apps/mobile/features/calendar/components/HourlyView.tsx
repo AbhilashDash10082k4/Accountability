@@ -54,23 +54,7 @@ function HourlyView({
     setDraftEnd(null);
   };
 
-  const handleSave = (
-    title: string,
-    description: string,
-    startHour: number,
-    endHour: number,
-  ) => {
-    onAddTask({
-      title,
-      description,
-      startTime: startHour,
-      endTime: endHour,
-      date: toDateKey(selectedDate),
-      type: "task",
-      status: "PENDING",
-    });
-    handleClose();
-  };
+
 
   const handleDraftCreate = (start: number, end: number) => {
     setDraftStart(start);
