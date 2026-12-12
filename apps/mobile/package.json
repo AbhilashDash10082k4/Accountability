@@ -68,7 +68,8 @@
     "@repo/api-client": "workspace:*",
     "@repo/domain": "workspace:*",
     "@repo/repository-contracts": "workspace:*",
-    "@repo/scheduling": "workspace:*"
+    "@repo/scheduling": "workspace:*",
+    "expo-sqlite": "~16.0.10"
   },
   "devDependencies": {
     "@expo/config-plugins": "^57.0.6",
