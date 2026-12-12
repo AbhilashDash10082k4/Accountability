@@ -42,7 +42,7 @@ export class SQLiteLocalRepository<T extends SyncRecord>
   private readonly now: () => Date;
   private writeQueue: Promise<void> = Promise.resolve();
 
-  constructor(options: AsyncStorageRepositoryOptions) {
+  constructor(options: SQLiteStorageRepositoryOptions) {
     this.key = `focusos:v1:${options.entity}`;
     this.entity = options.entity;
     this.deviceId = options.deviceId;
@@ -51,7 +51,7 @@ export class SQLiteLocalRepository<T extends SyncRecord>
   }
 
   private async read(): Promise<StorageEnvelope<T>> {
-    const raw = await AsyncStorage.getItem(this.key);
+    const raw = await SQLiteStorage.getItem(this.key);
     if (!raw) return { schemaVersion: 1, records: {}, outbox: [], cursor: null };
     const parsed = JSON.parse(raw) as StorageEnvelope<T>;
     if (parsed.schemaVersion !== 1) throw new Error("Unsupported FocusOS local-store schema");
@@ -65,7 +65,7 @@ export class SQLiteLocalRepository<T extends SyncRecord>
   }
 
   private async persist(envelope: StorageEnvelope<T>): Promise<void> {
-    await AsyncStorage.setItem(this.key, JSON.stringify(envelope));
+    await SQLiteStorage.setItem(this.key, JSON.stringify(envelope));
   }
 
   async getById(id: string): Promise<T | null> {
