@@ -95,7 +95,7 @@ export default function TaskCard({
           {isCarriedForward && (
             <View className="mt-1 self-start px-2 py-0.5 rounded bg-rose-500/20 border border-rose-500/30">
               <Text className="text-[9px] font-bold text-rose-400 uppercase tracking-wider">
-                Carried Forward ({task.date})
+                Carried Forward · HIGH PRIORITY ({task.date})
               </Text>
             </View>
           )}
