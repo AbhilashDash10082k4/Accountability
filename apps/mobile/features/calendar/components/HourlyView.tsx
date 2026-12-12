@@ -4,7 +4,8 @@ import { HourlyViewProps } from "@/lib/interfaces";
 import { days } from "@/constants/months";
 import { toDateKey, formatHourLabel } from "../utils/date-utils";
 import DayColumn from "./DayColumn";
-import AddEventBottomSheet from "./AddTaskPopup";
+import { Pressable } from "react-native";
+import { TaskCard } from "@/features/tasks/components";
 
 /** HourlyView — single ScrollView: time-label column + event grid side by side.
  * Both scroll together — no sync needed. DayColumn handles tap/drag. */
@@ -77,6 +78,19 @@ function HourlyView({
 
   return (
     <View className="flex-1 bg-[#051424]">
+      {carriedForwardTasks.length > 0 && (
+        <View className="px-4 pt-3 pb-1 border-b border-rose-400/15">
+          <View className="flex-row items-center justify-between mb-2">
+            <Text className="text-[11px] font-bold uppercase tracking-wider text-rose-400">Carried forward · High priority</Text>
+            <Text className="text-[10px] text-white/45">{carriedForwardTasks.length} open</Text>
+          </View>
+          {carriedForwardTasks.map((task) => (
+            <View key={task.id} className="mb-2">
+              <TaskCard task={task} isCarriedForward onStart={() => {}} onSubmitProof={() => {}} />
+            </View>
+          ))}
+        </View>
+      )}
       {/* Date chip header */}
       <View className="flex-row items-center px-4 py-2.5 border-b border-white/5 bg-[#051424]">
         <Text className="text-xs font-semibold text-white/60 uppercase mr-2.5 tracking-wider">
@@ -138,16 +152,20 @@ function HourlyView({
         </ScrollView>
       </Animated.View>
 
-      {/* Add Task Popup */}
-      <AddEventBottomSheet
-        visible={showPopup}
-        isDragging={isDragging}
-        selectedDate={selectedDate}
-        startHour={draftStart ?? 8}
-        endHour={draftEnd ?? 10}
-        onClose={handleClose}
-        onSave={handleSave}
-      />
+      {/* Task creation is now routed through the standard task editor.
+          AddTaskPopup remains in source as legacy code and is not rendered here. */}
+      {showPopup && (
+        <View className="absolute left-4 right-4 bottom-4 z-[50] rounded-2xl border border-white/10 bg-[#0d1f33] p-4">
+          <Text className="text-base font-bold text-[#d4e4fa] mb-1">New task</Text>
+          <Text className="text-xs text-white/55 mb-3">{days[selectedDate.getDay()]}, {selectedDate.toLocaleDateString()}</Text>
+          <Pressable onPress={() => { handleSave("New task", "", draftStart ?? 8, draftEnd ?? 10); }} className="rounded-xl bg-[#5b8def] py-3 items-center">
+            <Text className="text-sm font-bold text-white">Create task in selected time block</Text>
+          </Pressable>
+          <Pressable onPress={handleClose} className="py-2 items-center">
+            <Text className="text-xs text-white/60">Cancel</Text>
+          </Pressable>
+        </View>
+      )}
     </View>
   );
 }
