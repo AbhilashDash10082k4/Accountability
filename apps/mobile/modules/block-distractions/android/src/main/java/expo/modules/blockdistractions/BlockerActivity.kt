@@ -48,7 +48,7 @@ class BlockerActivity : Activity() {
             }
             
             val submitButton = Button(this@BlockerActivity).apply {
-                text = "Submit Proof"
+                text = "Open Accountability"
                 setTextColor(0xFF051424.toInt()) // Dark text
                 setBackgroundColor(0xFF44E2CD.toInt()) // Cyan button
                 setOnClickListener {
