@@ -170,10 +170,11 @@ class BlockDistractionsModule : Module() {
             prefs.edit().putString("pending_tasks", tasks).apply()
         }
 
-        Function("scheduleBlockActivation") { triggerAtMillis: Double, apps: List<String>, tasks: String ->
+        Function("scheduleBlockActivation") { triggerAtMillis: Double, policyDate: String, apps: List<String>, tasks: String ->
             val context = appContext.reactContext ?: return@Function false
             val intent = Intent(context, AppBlockActivationReceiver::class.java).apply {
                 putStringArrayListExtra("blocked_apps", ArrayList(apps))
+                putExtra("policy_date", policyDate)
                 putExtra("pending_tasks", tasks)
             }
             val pendingIntent = PendingIntent.getBroadcast(
