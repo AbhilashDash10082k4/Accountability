@@ -43,7 +43,7 @@ export default function TodayScreen() {
       setAccessibilityEnabled(false);
       setOverlayEnabled(false);
     });
-  }, []);  useEffect(() => {
+  }, []);\n\n  useEffect(() => {
     if (Platform.OS !== "android") return;
     refreshPermissions();
     void import("@/modules/block-distractions").then((nativeBlocker) => {
