@@ -22,7 +22,7 @@ function firstScheduledStartAt(tasks: readonly FocusTask[], date: string): numbe
   const starts = tasks
     .filter((task) => task.scheduledDate === date && task.scheduledStart)
     .map((task) => {
-      const match = /^(\\d{2}):(\\d{2})$/.exec(task.scheduledStart ?? "");
+      const match = /^(\d{2}):(\d{2})$/.exec(task.scheduledStart ?? "");
       if (!match) return null;
       const hours = Number(match[1]);
       const minutes = Number(match[2]);
