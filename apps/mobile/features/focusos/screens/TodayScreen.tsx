@@ -137,6 +137,10 @@ export default function TodayScreen() {
   };
 
   const removeTask = (task: (typeof dayTasks)[number]) => {
+    if (blocker.policy?.status === "active" && task.scheduledDate === date) {
+      Alert.alert("Task is required for today’s release", "This task cannot be deleted while app blocking is active. Mark it completed to release the block.");
+      return;
+    }
     Alert.alert("Delete task?", `"${task.title}" will be removed from your task list.`, [
       { text: "Cancel", style: "cancel" },
       { text: "Delete", style: "destructive", onPress: () => { void (async () => {
