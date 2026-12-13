@@ -1,6 +1,8 @@
 package expo.modules.blockdistractions
 
 import android.content.Intent
+import android.app.AlarmManager
+import android.app.PendingIntent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -165,6 +167,44 @@ class BlockDistractionsModule : Module() {
             }
             val prefs = context.getSharedPreferences("BlockDistractionsPrefs", android.content.Context.MODE_PRIVATE)
             prefs.edit().putString("pending_tasks", tasks).apply()
+        }
+
+        Function("scheduleBlockActivation") { triggerAtMillis: Double, apps: List<String>, tasks: String ->
+            val context = appContext.reactContext ?: return@Function false
+            val intent = Intent(context, AppBlockActivationReceiver::class.java).apply {
+                putStringArrayListExtra("blocked_apps", ArrayList(apps))
+                putExtra("pending_tasks", tasks)
+            }
+            val pendingIntent = PendingIntent.getBroadcast(
+                context,
+                1402,
+                intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+            alarmManager.setAndAllowWhileIdle(
+                AlarmManager.RTC_WAKEUP,
+                triggerAtMillis.toLong(),
+                pendingIntent
+            )
+            return@Function true
+        }
+
+        Function("cancelBlockActivation") { ->
+            val context = appContext.reactContext ?: return@Function false
+            val intent = Intent(context, AppBlockActivationReceiver::class.java)
+            val pendingIntent = PendingIntent.getBroadcast(
+                context,
+                1402,
+                intent,
+                PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
+            )
+            if (pendingIntent != null) {
+                val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+                alarmManager.cancel(pendingIntent)
+                pendingIntent.cancel()
+            }
+            return@Function true
         }
 
         Function("getBlockedApps") { ->
