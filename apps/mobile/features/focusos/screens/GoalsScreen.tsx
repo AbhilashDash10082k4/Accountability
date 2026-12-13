@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-native";
+import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useFocusOSData } from "../hooks/useFocusOSData";
@@ -9,11 +9,11 @@ import type { FocusGoal } from "@repo/types";
 
 export default function GoalsScreen() {
   const router = useRouter();
-  const {goals,projects,tasks,loading,error,createGoal,createProject,createTask,updateTaskStatus,deleteTask} = useFocusOSData();
+  const {goals,projects,tasks,loading,error,createGoal,updateGoal,deleteGoal,createProject,createTask,updateTaskStatus,deleteTask} = useFocusOSData();
   const [selected,setSelected] = useState<FocusGoal|null>(null);
   const [showGoalModal,setShowGoalModal] = useState(false);
   const [showProjectModal,setShowProjectModal] = useState(false);
-  const [showTaskModal,setShowTaskModal] = useState(false);
+  const [showTaskModal,setShowTaskModal] = useState(false);\n  const [editVisible,setEditVisible] = useState(false);\n  const [goalTitle,setGoalTitle] = useState("");\n  const openEdit=()=>{if(selected){setGoalTitle(selected.title);setEditVisible(true);}};\n  const saveEdit=async()=>{if(!selected||!goalTitle.trim())return;try{await updateGoal(selected,{title:goalTitle.trim()});setSelected({...selected,title:goalTitle.trim()});setEditVisible(false);}catch(e){Alert.alert("Update failed",e instanceof Error?e.message:"Try again.");}};\n  const removeGoal=()=>{if(!selected)return;Alert.alert("Delete goal?", "Its projects and tasks will be kept but unlinked from this goal.",[{text:"Cancel",style:"cancel"},{text:"Delete",style:"destructive",onPress:()=>{void deleteGoal(selected).then(()=>setSelected(null)).catch(e=>Alert.alert("Delete failed",String(e)));}}]);};
   const linkedProjects = useMemo(()=>selected ? projects.filter(p=>p.goalId===selected.id):[],[selected,projects]);
   const linkedTasks = useMemo(()=>selected ? tasks.filter(t=>t.goalId===selected.id || linkedProjects.some(p=>p.id===t.projectId)) : [],[selected,tasks,linkedProjects]);
   if(loading)return <View className="flex-1 items-center justify-center bg-[#051424]"><ActivityIndicator color="#44e2cd"/></View>;
@@ -22,7 +22,7 @@ export default function GoalsScreen() {
     {error?<Text className="mb-3 text-sm text-rose-400">{error}</Text>:null}
     {selected ? <>
       <Pressable onPress={()=>setSelected(null)} className="mb-4 flex-row items-center gap-2"><Ionicons name="arrow-back" size={16} color="#44e2cd"/><Text className="text-sm font-semibold text-[#44e2cd]">All goals</Text></Pressable>
-      <View className="mb-4 rounded-2xl border border-white/10 bg-[#0b1c2e] p-4">
+      <View className="mb-3 flex-row justify-end gap-4"><Pressable onPress={openEdit}><Text className="text-xs font-semibold text-[#44e2cd]">Edit goal</Text></Pressable><Pressable onPress={removeGoal}><Text className="text-xs font-semibold text-rose-400">Delete goal</Text></Pressable></View><View className="mb-4 rounded-2xl border border-white/10 bg-[#0b1c2e] p-4">
         <View className="flex-row items-center justify-between"><Text className="text-xs font-semibold uppercase text-white/50">Goal progress</Text><Text className="text-2xl font-bold text-[#44e2cd]">{linkedTasks.length?Math.round(linkedTasks.filter(t=>t.status==="completed").length/linkedTasks.length*100):0}%</Text></View>
         <View className="mt-3 h-2 overflow-hidden rounded-full bg-white/10"><View className="h-full rounded-full bg-[#44e2cd]" style={{width:`${linkedTasks.length?linkedTasks.filter(t=>t.status==="completed").length/linkedTasks.length*100:0}%`}}/></View>
         <View className="mt-4 flex-row gap-2"><View className="flex-1 rounded-xl bg-white/5 p-3"><Text className="text-xs text-white/50">Projects</Text><Text className="mt-1 text-xl font-bold text-[#d4e4fa]">{linkedProjects.length}</Text></View><View className="flex-1 rounded-xl bg-white/5 p-3"><Text className="text-xs text-white/50">Tasks</Text><Text className="mt-1 text-xl font-bold text-[#d4e4fa]">{linkedTasks.length}</Text></View><View className="flex-1 rounded-xl bg-white/5 p-3"><Text className="text-xs text-white/50">Completed</Text><Text className="mt-1 text-xl font-bold text-[#44e2cd]">{linkedTasks.filter(t=>t.status==="completed").length}</Text></View></View>
@@ -38,7 +38,7 @@ export default function GoalsScreen() {
       return <Pressable key={goal.id} onPress={()=>setSelected(goal)} className="mb-3 rounded-2xl border border-white/10 bg-[#0b1c2e] p-4"><View className="flex-row items-start justify-between"><View className="flex-1 pr-3"><Text className="text-base font-bold text-[#d4e4fa]">{goal.title}</Text><Text className="mt-1 text-xs capitalize text-white/45">{goal.category} · {goal.status}</Text></View><Ionicons name="chevron-forward" size={18} color="#44e2cd"/></View><View className="mt-4 h-1.5 overflow-hidden rounded-full bg-white/10"><View className="h-full bg-[#44e2cd]" style={{width:`${progress}%`}}/></View><Text className="mt-2 text-[11px] text-white/45">{progress}% · {goalProjects.length} projects · {goalTasks.length} tasks</Text></Pressable>;
     }):<View className="items-center rounded-2xl border border-dashed border-white/15 px-6 py-12"><Ionicons name="flag-outline" size={34} color="#64748b"/><Text className="mt-3 font-semibold text-[#d4e4fa]">No long-term goals</Text><Text className="mt-1 text-center text-xs text-white/45">Create a goal, then connect projects and tasks to it.</Text></View>}
   </ScrollView>
-  <CreateItemModal visible={showGoalModal} title="Create long-term goal" placeholder="Goal title" onClose={()=>setShowGoalModal(false)} onSave={createGoal}/>
+  <Modal visible={editVisible} transparent animationType="fade" onRequestClose={()=>setEditVisible(false)}><View className="flex-1 justify-center bg-black/70 px-5"><View className="rounded-2xl bg-[#0b1c2e] p-5"><Text className="text-lg font-bold text-[#d4e4fa]">Edit goal</Text><TextInput value={goalTitle} onChangeText={setGoalTitle} placeholder="Goal title" placeholderTextColor="#64748b" className="mt-4 rounded-xl border border-white/10 bg-white/5 px-3 py-3 text-white"/><Pressable onPress={()=>void saveEdit()} className="mt-4 items-center rounded-xl bg-[#44e2cd] p-3"><Text className="font-bold text-[#051424]">Save</Text></Pressable><Pressable onPress={()=>setEditVisible(false)} className="mt-2 items-center p-3"><Text className="text-white/60">Cancel</Text></Pressable></View></View></Modal>\n  <CreateItemModal visible={showGoalModal} title="Create long-term goal" placeholder="Goal title" onClose={()=>setShowGoalModal(false)} onSave={createGoal}/>
   <CreateProjectModal visible={showProjectModal} title="Create project for goal" onClose={()=>setShowProjectModal(false)} onSave={(name,date)=>createProject(name,selected?.id??null,date)}/>
   <CreateItemModal visible={showTaskModal} title="Add goal task" placeholder="Task title" onClose={()=>setShowTaskModal(false)} onSave={(name)=>createTask(name,null,selected?.id??null,new Date().toISOString().slice(0,10))}/>
   </View>;
