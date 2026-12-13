@@ -18,6 +18,23 @@ function localDateKey(date: Date): string {
   return `${year}-${month}-${day}`;
 }
 
+function firstScheduledStartAt(tasks: readonly FocusTask[], date: string): number | null {
+  const starts = tasks
+    .filter((task) => task.scheduledDate === date && task.scheduledStart)
+    .map((task) => {
+      const match = /^(\\d{2}):(\\d{2})$/.exec(task.scheduledStart ?? "");
+      if (!match) return null;
+      const hours = Number(match[1]);
+      const minutes = Number(match[2]);
+      if (hours > 23 || minutes > 59) return null;
+      const [year, month, day] = date.split("-").map(Number);
+      const value = new Date(year, month - 1, day, hours, minutes).getTime();
+      return Number.isFinite(value) ? value : null;
+    })
+    .filter((value): value is number => value !== null);
+  return starts.length ? Math.min(...starts) : null;
+}
+
 function pendingTaskLabel(tasks: readonly FocusTask[], date: string): string {
   const pending = tasks.filter(
     (task) => task.scheduledDate === date && task.status !== "completed",
@@ -53,10 +70,25 @@ export function useAppBlocking(userId: string | null, tasks: readonly FocusTask[
       if (Platform.OS === "android") {
         const nativeBlocker = await import("@/modules/block-distractions");
         if (next.status === "active" && next.selectedAppIds.length > 0) {
+          nativeBlocker.cancelBlockActivation();
           nativeBlocker.setBlockedApps([...next.selectedAppIds]);
           nativeBlocker.setPendingTasks(pendingTaskLabel(tasks, date));
+        } else if (next.status === "armed" && next.selectedAppIds.length > 0) {
+          const triggerAt = firstScheduledStartAt(tasks, date);
+          if (triggerAt !== null) {
+            nativeBlocker.scheduleBlockActivation(
+              triggerAt,
+              [...next.selectedAppIds],
+              pendingTaskLabel(tasks, date),
+            );
+          } else {
+            nativeBlocker.cancelBlockActivation();
+          }
+          nativeBlocker.setBlockedApps([]);
+          nativeBlocker.setPendingTasks("");
         } else {
-          // Keep the native service in sync with the persisted daily policy.
+          nativeBlocker.cancelBlockActivation();
+          // Clear only when the persisted policy is not active.
           nativeBlocker.setBlockedApps([]);
           nativeBlocker.setPendingTasks("");
         }
