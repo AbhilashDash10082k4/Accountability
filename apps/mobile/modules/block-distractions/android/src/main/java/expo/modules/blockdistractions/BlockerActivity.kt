@@ -32,7 +32,7 @@ class BlockerActivity : Activity() {
             }
             
             val subtitleText = TextView(this@BlockerActivity).apply {
-                text = "Complete your pending tasks to unlock:"
+                text = "Complete your pending tasks in Accountability to unlock:"
                 textSize = 16f
                 setTextColor(0xFFA4C4EA.toInt())
                 gravity = Gravity.CENTER
