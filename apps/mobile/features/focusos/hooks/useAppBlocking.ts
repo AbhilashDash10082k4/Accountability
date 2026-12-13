@@ -50,7 +50,17 @@ export function useAppBlocking(userId: string | null, tasks: readonly FocusTask[
       await saveDailyAppBlockPolicy(userId, next);
       setPolicy(next);
 
-      if (Platform.OS === "android") {\n        const nativeBlocker = await import("@/modules/block-distractions");\n        if (next.status === "active" && next.selectedAppIds.length > 0) {\n          nativeBlocker.setBlockedApps([...next.selectedAppIds]);\n          nativeBlocker.setPendingTasks(pendingTaskLabel(tasks, date));\n        } else {\n          // Keep the native service in sync with the persisted daily policy.\n          nativeBlocker.setBlockedApps([]);\n          nativeBlocker.setPendingTasks("");\n        }\n      }
+      if (Platform.OS === "android") {
+        const nativeBlocker = await import("@/modules/block-distractions");
+        if (next.status === "active" && next.selectedAppIds.length > 0) {
+          nativeBlocker.setBlockedApps([...next.selectedAppIds]);
+          nativeBlocker.setPendingTasks(pendingTaskLabel(tasks, date));
+        } else {
+          // Keep the native service in sync with the persisted daily policy.
+          nativeBlocker.setBlockedApps([]);
+          nativeBlocker.setPendingTasks("");
+        }
+      }
       setError(null);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to update app-blocking policy.");
