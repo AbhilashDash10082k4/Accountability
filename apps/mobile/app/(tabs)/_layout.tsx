@@ -2,8 +2,6 @@ import { Tabs } from "expo-router";
 import { Platform } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useEffect } from "react";
-import { useTaskStore } from "@/features/calendar/store/calendar-store";
 
 const SURFACE = "rgba(5, 20, 36, 0.96)";
 const BORDER = "rgba(255,255,255,0.10)";
@@ -13,10 +11,6 @@ const INACTIVE = "rgba(198,198,203,0.55)";
 export default function TabLayout() {
   const insets = useSafeAreaInsets();
   const bottomPadding = insets.bottom > 0 ? insets.bottom : Platform.OS === "ios" ? 24 : 8;
-  const fetchTasks = useTaskStore((state) => state.fetchTasks);
-
-  useEffect(() => { void fetchTasks(); }, [fetchTasks]);
-
   return <Tabs screenOptions={{
     headerShown:false,
     tabBarActiveTintColor:ACTIVE,
