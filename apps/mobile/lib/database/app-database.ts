@@ -82,6 +82,11 @@ export function getAppDatabase(): Promise<SQLite.SQLiteDatabase> {
         CREATE TABLE IF NOT EXISTS focus_sync_state (
           entity TEXT PRIMARY KEY NOT NULL, cursor TEXT
         );
+        CREATE TABLE IF NOT EXISTS focus_app_blocking_policy (
+          user_id TEXT NOT NULL, policy_date TEXT NOT NULL, selected_app_ids TEXT NOT NULL,
+          status TEXT NOT NULL, activated_at TEXT, released_at TEXT, updated_at TEXT NOT NULL,
+          PRIMARY KEY(user_id, policy_date)
+        );
         INSERT OR IGNORE INTO schema_migrations(version,applied_at) VALUES (1,datetime('now'));
       `);
       return db;
