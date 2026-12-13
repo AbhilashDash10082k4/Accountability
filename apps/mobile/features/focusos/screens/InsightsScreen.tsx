@@ -1,20 +1,16 @@
 import React, { useMemo } from "react";
 import { ScrollView, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { useTaskStore } from "@/features/calendar/store/calendar-store";
 import { useFocusOSData } from "../hooks/useFocusOSData";
 
 export default function InsightsScreen(){
- const legacy=useTaskStore(s=>s.tasks);
  const {tasks,goals,projects}=useFocusOSData();
  const today=new Date().toISOString().slice(0,10);
- const todayLegacy=legacy.filter(t=>t.date===today);
  const todayFocus=tasks.filter(t=>t.scheduledDate===today);
- const completedLegacy=todayLegacy.filter(t=>t.status==="COMPLETED").length;
  const completedFocus=todayFocus.filter(t=>t.status==="completed").length;
- const completedTotal=completedLegacy+completedFocus;
- const total=todayLegacy.length+todayFocus.length;
- const open=tasks.filter(t=>t.status!=="completed").length+legacy.filter(t=>t.status!=="COMPLETED").length;
+ const completedTotal=completedFocus;
+ const total=todayFocus.length;
+ const open=tasks.filter(t=>t.status!=="completed").length;
  const focusMinutes=useMemo(()=>tasks.reduce((sum,t)=>sum+(t.status==="completed"?t.plannedMinutes:0),0),[tasks]);
  const stats=[{label:"Today's tasks",value:total,icon:"calendar-outline" as const},{label:"Completed today",value:completedTotal,icon:"checkmark-circle-outline" as const},{label:"Open tasks",value:open,icon:"hourglass-outline" as const},{label:"Tracked planned time",value:`${focusMinutes} min`,icon:"time-outline" as const}];
  return <View className="flex-1 bg-[#051424]"><ScrollView contentContainerStyle={{padding:20,paddingBottom:100}}>
