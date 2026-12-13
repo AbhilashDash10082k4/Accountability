@@ -71,9 +71,12 @@ export function useFocusOSData() {
     const repos = await createFocusOSLocalRepositories();
     const deviceId = await getDeviceId();
     const now = new Date().toISOString();
+    const duration = scheduledStart && scheduledEnd
+      ? Math.max(1, (Number(scheduledEnd.slice(0, 2)) * 60 + Number(scheduledEnd.slice(3, 5))) - (Number(scheduledStart.slice(0, 2)) * 60 + Number(scheduledStart.slice(3, 5))))
+      : 30;
     const item: FocusTask = {
       id: randomUUID(), userId, projectId, goalId, title, description: null, category: "General",
-      priority: "P2", estimatedMinutes: 30, plannedMinutes: 30, dueDate: scheduledDate,
+      priority: "P2", estimatedMinutes: duration, plannedMinutes: duration, dueDate: scheduledDate,
       completionCriteria: null, status: "todo", scheduledDate, scheduledStart, scheduledEnd,
       isLocked: false, completedAt: null, createdAt: now, updatedAt: now, sync: makeSync(deviceId),
     };
