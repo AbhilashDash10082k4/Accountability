@@ -6,6 +6,7 @@ export type AppBlockStatus = "not_configured" | "armed" | "active" | "released";
 export interface AppBlockPolicyState {
   date: string;
   selectedAppIds: readonly string[];
+  requiredTaskIds: readonly string[];
   status: AppBlockStatus;
   activatedAt: string | null;
   releasedAt: string | null;
@@ -47,13 +48,19 @@ export function evaluateAppBlockPolicy(input: AppBlockPolicyInput): AppBlockPoli
   const selectedAppIds = [...new Set(state.selectedAppIds)].filter(Boolean);
   const todayTasks = tasks.filter((task) => task.scheduledDate === state.date);
   const scheduledTasks = todayTasks.filter((task) => task.scheduledStart !== null);
-  const base = { ...state, selectedAppIds };
+  const base = { ...state, selectedAppIds, requiredTaskIds: [...new Set(state.requiredTaskIds ?? [])] };
 
-  if (selectedAppIds.length > 0 && todayTasks.length > 0 && todayTasks.every((task) => task.status === "completed")) {
-    return { ...base, status: "released", releasedAt: state.releasedAt ?? now.toISOString() };
+  if (state.status === "active") {
+    const requiredTaskIds = [...new Set([...base.requiredTaskIds, ...todayTasks.map((task) => task.id)])];
+    const requiredTasks = requiredTaskIds.map((id) => tasks.find((task) => task.id === id));
+    const allRequiredCompleted = requiredTaskIds.length > 0 && requiredTasks.every((task) => task?.status === "completed");
+    if (allRequiredCompleted) return { ...base, requiredTaskIds, status: "released", releasedAt: state.releasedAt ?? now.toISOString() };
+    return { ...base, requiredTaskIds, status: "active" };
   }
 
-  if (state.status === "active") return base;
+  if (selectedAppIds.length > 0 && todayTasks.length > 0 && todayTasks.every((task) => task.status === "completed")) {
+    return { ...base, requiredTaskIds: todayTasks.map((task) => task.id), status: "released", releasedAt: state.releasedAt ?? now.toISOString() };
+  }
 
   if (state.status === "released" && todayTasks.length > 0 && todayTasks.every((task) => task.status === "completed")) {
     return base;
@@ -86,6 +93,7 @@ export function createAppBlockPolicyState(
   return {
     date,
     selectedAppIds: [...new Set(selectedAppIds)].filter(Boolean),
+    requiredTaskIds: [],
     status: "not_configured",
     activatedAt: null,
     releasedAt: null,
