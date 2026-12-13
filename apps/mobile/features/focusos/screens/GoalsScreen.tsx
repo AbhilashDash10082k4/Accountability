@@ -9,7 +9,7 @@ import type { FocusGoal } from "@repo/types";
 
 export default function GoalsScreen() {
   const router = useRouter();
-  const {goals,projects,tasks,loading,error,createGoal,createProject,createTask} = useFocusOSData();
+  const {goals,projects,tasks,loading,error,createGoal,createProject,createTask,updateTaskStatus,deleteTask} = useFocusOSData();
   const [selected,setSelected] = useState<FocusGoal|null>(null);
   const [showGoalModal,setShowGoalModal] = useState(false);
   const [showProjectModal,setShowProjectModal] = useState(false);
@@ -30,7 +30,7 @@ export default function GoalsScreen() {
       <View className="mb-3 flex-row items-center justify-between"><Text className="text-base font-bold text-[#d4e4fa]">Related projects</Text><Pressable onPress={()=>setShowProjectModal(true)}><Text className="text-xs font-semibold text-[#44e2cd]">+ Add project</Text></Pressable></View>
       {linkedProjects.map(project=><Pressable key={project.id} onPress={()=>router.push({pathname:"/(tabs)/projects",params:{projectId:project.id}})} className="mb-2 flex-row items-center justify-between rounded-xl border border-white/10 bg-[#0b1c2e] p-4"><View><Text className="font-semibold text-[#d4e4fa]">{project.name}</Text><Text className="mt-1 text-xs capitalize text-white/45">{project.status} · {tasks.filter(t=>t.projectId===project.id).length} tasks</Text></View><Ionicons name="chevron-forward" size={18} color="#44e2cd"/></Pressable>)}
       <View className="mb-3 mt-5 flex-row items-center justify-between"><Text className="text-base font-bold text-[#d4e4fa]">Goal tasks</Text><Pressable onPress={()=>setShowTaskModal(true)}><Text className="text-xs font-semibold text-[#44e2cd]">+ Add task</Text></Pressable></View>
-      {linkedTasks.map(task=><View key={task.id} className="mb-2 rounded-xl border border-white/10 bg-[#0b1c2e] p-4"><Text className="font-semibold text-[#d4e4fa]">{task.title}</Text><Text className="mt-1 text-xs capitalize text-white/45">{task.status} · {task.priority}</Text></View>)}
+      {linkedTasks.map(task=><View key={task.id} className="mb-2 flex-row items-center rounded-xl border border-white/10 bg-[#0b1c2e] p-4"><Pressable onPress={()=>void updateTaskStatus(task,task.status==="completed"?"todo":"completed")} className="flex-1"><Text className="font-semibold text-[#d4e4fa]">{task.title}</Text><Text className="mt-1 text-xs capitalize text-white/45">{task.status} · {task.priority}</Text></Pressable><Pressable onPress={()=>void deleteTask(task)} className="ml-3 p-2"><Ionicons name="trash-outline" size={17} color="#fb7185"/></Pressable></View>)}
     </>: goals.length?goals.map(goal=>{
       const goalProjects=projects.filter(p=>p.goalId===goal.id);
       const goalTasks=tasks.filter(t=>t.goalId===goal.id || goalProjects.some(p=>p.id===t.projectId));
