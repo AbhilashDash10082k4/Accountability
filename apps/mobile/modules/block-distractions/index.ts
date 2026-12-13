@@ -29,6 +29,14 @@ export function setBlockedApps(apps: string[]): void {
   return BlockDistractionsModule.setBlockedApps(apps);
 }
 
+export function scheduleBlockActivation(triggerAtMillis: number, apps: string[], tasks: string): boolean {
+  return BlockDistractionsModule.scheduleBlockActivation(triggerAtMillis, apps, tasks);
+}
+
+export function cancelBlockActivation(): boolean {
+  return BlockDistractionsModule.cancelBlockActivation();
+}
+
 export function getBlockedApps(): string[] {
   return BlockDistractionsModule.getBlockedApps();
 }
