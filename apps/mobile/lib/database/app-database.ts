@@ -84,11 +84,15 @@ export function getAppDatabase(): Promise<SQLite.SQLiteDatabase> {
         );
         CREATE TABLE IF NOT EXISTS focus_app_blocking_policy (
           user_id TEXT NOT NULL, policy_date TEXT NOT NULL, selected_app_ids TEXT NOT NULL,
-          status TEXT NOT NULL, activated_at TEXT, released_at TEXT, updated_at TEXT NOT NULL,
+          required_task_ids TEXT NOT NULL DEFAULT '[]', status TEXT NOT NULL, activated_at TEXT, released_at TEXT, updated_at TEXT NOT NULL,
           PRIMARY KEY(user_id, policy_date)
         );
         INSERT OR IGNORE INTO schema_migrations(version,applied_at) VALUES (1,datetime('now'));
       `);
+      const policyColumns = await db.getAllAsync<{ name: string }>("PRAGMA table_info(focus_app_blocking_policy)");
+      if (!policyColumns.some((column) => column.name === "required_task_ids")) {
+        await db.execAsync("ALTER TABLE focus_app_blocking_policy ADD COLUMN required_task_ids TEXT NOT NULL DEFAULT '[]'");
+      }
       return db;
     }).catch((error) => {
       databasePromise = null;
