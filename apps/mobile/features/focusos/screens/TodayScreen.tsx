@@ -3,15 +3,6 @@ import { ActivityIndicator, Alert, Modal, Platform, Pressable, ScrollView, Text,
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusOSData } from "../hooks/useFocusOSData";
 import { useAppBlocking } from "../hooks/useAppBlocking";
-import {
-  getInstalledApps,
-  hasAccessibilityPermission,
-  hasOverlayPermission,
-  openAccessibilitySettings,
-  openOverlaySettings,
-  type AppInfo,
-} from "@/modules/block-distractions";
-
 function todayKey() {
   const date = new Date();
   return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,"0")}-${String(date.getDate()).padStart(2,"0")}`;
