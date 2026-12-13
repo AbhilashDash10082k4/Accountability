@@ -4,7 +4,8 @@
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
     <uses-permission android:name="android.permission.GET_TASKS" />
 
-    <application>\n        <receiver android:name=".AppBlockActivationReceiver" android:enabled="true" android:exported="false" />
+    <application>
+        <receiver android:name=".AppBlockActivationReceiver" android:enabled="true" android:exported="false" />
         <service
             android:name=".AppBlockAccessibilityService"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"
