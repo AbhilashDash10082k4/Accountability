@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-native";
+import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 import { useEffect } from "react";
 import { Ionicons } from "@expo/vector-icons";
@@ -10,11 +10,11 @@ import type { FocusProject } from "@repo/types";
 
 export default function ProjectsScreen() {
   const params = useLocalSearchParams<{projectId?:string}>();
-  const { projects,goals,tasks,loading,error,createProject,createTask,updateTaskStatus,deleteTask } = useFocusOSData();
+  const { projects,goals,tasks,loading,error,createProject,updateProject,deleteProject,createTask,updateTaskStatus,deleteTask } = useFocusOSData();
   const [selected,setSelected] = useState<FocusProject | null>(null);
   useEffect(()=>{ if(params.projectId){ const found=projects.find(p=>p.id===params.projectId); if(found)setSelected(found); } },[params.projectId,projects]);
   const [showProjectModal,setShowProjectModal] = useState(false);
-  const [showTaskModal,setShowTaskModal] = useState(false);
+  const [showTaskModal,setShowTaskModal] = useState(false);\n  const [editingProject,setEditingProject] = useState<FocusProject|null>(null);\n  const [projectName,setProjectName] = useState("");\n  const [editVisible,setEditVisible] = useState(false);\n  const edit=(project:FocusProject)=>{setEditingProject(project);setProjectName(project.name);setEditVisible(true);};\n  const saveEdit=async()=>{if(!editingProject||!projectName.trim())return;try{await updateProject(editingProject,{name:projectName.trim()});setSelected({...editingProject,name:projectName.trim()});setEditVisible(false);}catch(e){Alert.alert("Update failed",e instanceof Error?e.message:"Try again.");}};\n  const removeProject=(project:FocusProject)=>Alert.alert("Delete project?", "Tasks will be kept and unlinked from this project.",[{text:"Cancel",style:"cancel"},{text:"Delete",style:"destructive",onPress:()=>{void deleteProject(project).then(()=>{if(selected?.id===project.id)setSelected(null);}).catch(e=>Alert.alert("Delete failed",String(e)));}}]);
   const selectedTasks = useMemo(() => selected ? tasks.filter((task) => task.projectId === selected.id) : [],[selected,tasks]);
   if (loading) return <View className="flex-1 items-center justify-center bg-[#051424]"><ActivityIndicator color="#44e2cd" /></View>;
   return <View className="flex-1 bg-[#051424]">
@@ -26,7 +26,7 @@ export default function ProjectsScreen() {
       {selected ? <>
         <Pressable onPress={() => setSelected(null)} className="mb-4 flex-row items-center gap-2"><Ionicons name="arrow-back" color="#44e2cd" size={16}/><Text className="text-sm font-semibold text-[#44e2cd]">All projects</Text></Pressable>
         <View className="mb-4 rounded-2xl border border-white/10 bg-[#0b1c2e] p-4">
-          <Text className="text-xs text-white/50">STATUS</Text><Text className="mt-1 text-base font-bold capitalize text-[#d4e4fa]">{selected.status}</Text>
+          <View className="mb-3 flex-row justify-end gap-3"><Pressable onPress={()=>edit(selected)}><Text className="text-xs font-semibold text-[#44e2cd]">Edit project</Text></Pressable><Pressable onPress={()=>removeProject(selected)}><Text className="text-xs font-semibold text-rose-400">Delete</Text></Pressable></View><Text className="text-xs text-white/50">STATUS</Text><Text className="mt-1 text-base font-bold capitalize text-[#d4e4fa]">{selected.status}</Text>
           <Text className="mt-3 text-xs text-white/50">LINKED GOAL</Text><Text className="mt-1 text-sm text-[#d4e4fa]">{goals.find(g => g.id === selected.goalId)?.title ?? "No linked goal"}</Text>
           <View className="mt-4 flex-row gap-2"><View className="flex-1 rounded-xl bg-white/5 p-3"><Text className="text-xs text-white/50">Tasks</Text><Text className="mt-1 text-xl font-bold text-[#d4e4fa]">{selectedTasks.length}</Text></View><View className="flex-1 rounded-xl bg-white/5 p-3"><Text className="text-xs text-white/50">Completed</Text><Text className="mt-1 text-xl font-bold text-[#44e2cd]">{selectedTasks.filter(t=>t.status==="completed").length}</Text></View><View className="flex-1 rounded-xl bg-white/5 p-3"><Text className="text-xs text-white/50">Remaining</Text><Text className="mt-1 text-xl font-bold text-[#d4e4fa]">{selectedTasks.filter(t=>t.status!=="completed").length}</Text></View></View>
         </View>
@@ -46,7 +46,7 @@ export default function ProjectsScreen() {
         }) : <View className="items-center rounded-2xl border border-dashed border-white/15 px-6 py-12"><Ionicons name="folder-open-outline" size={34} color="#64748b"/><Text className="mt-3 font-semibold text-[#d4e4fa]">No projects yet</Text><Text className="mt-1 text-center text-xs text-white/45">Create your first project to organize related tasks.</Text></View>}
       </>}
     </ScrollView>
-    <CreateProjectModal visible={showProjectModal} onClose={()=>setShowProjectModal(false)} onSave={(name,date)=>createProject(name,null,date)}/>
+    <Modal visible={editVisible} transparent animationType="fade" onRequestClose={()=>setEditVisible(false)}><View className="flex-1 justify-center bg-black/70 px-5"><View className="rounded-2xl bg-[#0b1c2e] p-5"><Text className="text-lg font-bold text-[#d4e4fa]">Edit project</Text><TextInput value={projectName} onChangeText={setProjectName} placeholder="Project name" placeholderTextColor="#64748b" className="mt-4 rounded-xl border border-white/10 bg-white/5 px-3 py-3 text-white"/><Pressable onPress={()=>void saveEdit()} className="mt-4 items-center rounded-xl bg-[#44e2cd] p-3"><Text className="font-bold text-[#051424]">Save</Text></Pressable><Pressable onPress={()=>setEditVisible(false)} className="mt-2 items-center p-3"><Text className="text-white/60">Cancel</Text></Pressable></View></View></Modal>\n    <CreateProjectModal visible={showProjectModal} onClose={()=>setShowProjectModal(false)} onSave={(name,date)=>createProject(name,null,date)}/>
     <CreateItemModal visible={showTaskModal} title="Add project task" placeholder="Task title" onClose={()=>setShowTaskModal(false)} onSave={(title)=>createTask(title,selected?.id ?? null,selected?.goalId ?? null,new Date().toISOString().slice(0,10))}/>
   </View>;
 }
