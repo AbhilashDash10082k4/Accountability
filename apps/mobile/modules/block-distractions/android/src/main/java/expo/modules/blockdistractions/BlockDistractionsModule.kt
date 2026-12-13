@@ -184,6 +184,13 @@ class BlockDistractionsModule : Module() {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
             val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+            val prefs = context.getSharedPreferences("BlockDistractionsPrefs", Context.MODE_PRIVATE)
+            prefs.edit()
+                .putLong("activation_at", triggerAtMillis.toLong())
+                .putString("activation_date", policyDate)
+                .putStringSet("activation_apps", apps.toSet())
+                .putString("activation_tasks", tasks)
+                .commit()
             alarmManager.setAndAllowWhileIdle(
                 AlarmManager.RTC_WAKEUP,
                 triggerAtMillis.toLong(),
@@ -206,6 +213,12 @@ class BlockDistractionsModule : Module() {
                 alarmManager.cancel(pendingIntent)
                 pendingIntent.cancel()
             }
+            context.getSharedPreferences("BlockDistractionsPrefs", Context.MODE_PRIVATE).edit()
+                .remove("activation_at")
+                .remove("activation_date")
+                .remove("activation_apps")
+                .remove("activation_tasks")
+                .commit()
             return@Function true
         }
 
