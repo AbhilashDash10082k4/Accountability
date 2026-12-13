@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
+  AppState,
   Modal,
   Platform,
   Pressable,
@@ -61,9 +62,13 @@ export default function TodayScreen() {
   useEffect(() => {
     if (Platform.OS !== "android") return;
     refreshPermissions();
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "active") refreshPermissions();
+    });
     void import("@/modules/block-distractions").then((nativeBlocker) => {
       setApps(nativeBlocker.getInstalledApps().sort((a, b) => a.name.localeCompare(b.name)));
     }).catch(() => setApps([]));
+    return () => subscription.remove();
   }, [refreshPermissions]);
 
   const openPicker = () => {
