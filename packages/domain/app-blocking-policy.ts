@@ -50,9 +50,11 @@ export function evaluateAppBlockPolicy(input: AppBlockPolicyInput): AppBlockPoli
     return base;
   }
 
-  if (state.status === "released") return base;
+  if (state.status === "released" && todayTasks.length > 0 && todayTasks.every((task) => task.status === "completed")) {
+    return base;
+  }
   if (selectedAppIds.length === 0 || todayTasks.length === 0) {
-    return { ...base, status: selectedAppIds.length === 0 ? "not_configured" : "not_configured" };
+    return { ...base, status: "not_configured" };
   }
 
   const firstStart = scheduledTasks
@@ -62,7 +64,12 @@ export function evaluateAppBlockPolicy(input: AppBlockPolicyInput): AppBlockPoli
 
   if (!firstStart) return { ...base, status: "armed" };
   if (now.getTime() >= firstStart.getTime()) {
-    return { ...base, status: "active", activatedAt: now.toISOString(), releasedAt: null };
+    return {
+      ...base,
+      status: "active",
+      activatedAt: state.status === "active" ? state.activatedAt : now.toISOString(),
+      releasedAt: null,
+    };
   }
   return { ...base, status: "armed", activatedAt: null, releasedAt: null };
 }
