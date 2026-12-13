@@ -23,7 +23,7 @@ function todayKey() {
 type InstalledApp = { name: string; packageName: string };
 
 export default function TodayScreen() {
-  const { tasks, loading, error, userId, updateTaskStatus, createTask, refresh } = useFocusOSData();
+  const { tasks, loading, error, userId, updateTaskStatus, updateTask, deleteTask, createTask, refresh } = useFocusOSData();
   const blocker = useAppBlocking(userId, tasks);
   const [apps, setApps] = useState<InstalledApp[]>([]);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -31,7 +31,7 @@ export default function TodayScreen() {
   const [accessibilityEnabled, setAccessibilityEnabled] = useState(false);
   const [overlayEnabled, setOverlayEnabled] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [createVisible, setCreateVisible] = useState(false);
+  const [createVisible, setCreateVisible] = useState(false);\n  const [editingTask, setEditingTask] = useState<(typeof tasks)[number] | null>(null);
   const [taskTitle, setTaskTitle] = useState("");
   const [taskStart, setTaskStart] = useState("09:00");
   const [taskEnd, setTaskEnd] = useState("10:00");
@@ -119,13 +119,31 @@ export default function TodayScreen() {
       return;
     }
     try {
-      await createTask(taskTitle.trim(), null, null, date, taskStart, taskEnd);
+      if (editingTask) {\n        await updateTask(editingTask, { title: taskTitle.trim(), scheduledDate: date, scheduledStart: taskStart, scheduledEnd: taskEnd, plannedMinutes: (Number(taskEnd.slice(0,2))*60+Number(taskEnd.slice(3,5)))-(Number(taskStart.slice(0,2))*60+Number(taskStart.slice(3,5))), estimatedMinutes: (Number(taskEnd.slice(0,2))*60+Number(taskEnd.slice(3,5)))-(Number(taskStart.slice(0,2))*60+Number(taskStart.slice(3,5))) });\n        setEditingTask(null);\n      } else { await createTask(taskTitle.trim(), null, null, date, taskStart, taskEnd); }
       setTaskTitle("");
       setCreateVisible(false);
       await refresh();
     } catch (cause) {
       Alert.alert("Task creation failed", cause instanceof Error ? cause.message : "Please try again.");
     }
+  };
+
+  const openEditTask = (task: (typeof dayTasks)[number]) => {
+    setEditingTask(task);
+    setTaskTitle(task.title);
+    setTaskStart(task.scheduledStart ?? "09:00");
+    setTaskEnd(task.scheduledEnd ?? "10:00");
+    setCreateVisible(true);
+  };
+
+  const removeTask = (task: (typeof dayTasks)[number]) => {
+    Alert.alert("Delete task?", `"${task.title}" will be removed from your task list.`, [
+      { text: "Cancel", style: "cancel" },
+      { text: "Delete", style: "destructive", onPress: () => { void (async () => {
+        try { await deleteTask(task); await blocker.refresh(); }
+        catch (cause) { Alert.alert("Delete failed", cause instanceof Error ? cause.message : "Please try again."); }
+      })(); } },
+    ]);
   };
 
   const markCompleted = async (task: (typeof dayTasks)[number]) => {
@@ -209,7 +227,7 @@ export default function TodayScreen() {
           <View className="flex-row items-center gap-4"><Pressable onPress={() => setCreateVisible(true)}><Ionicons name="add-circle-outline" size={22} color="#44e2cd" /></Pressable><Pressable onPress={() => void refresh()}><Ionicons name="refresh" size={18} color="#44e2cd" /></Pressable></View>
         </View>
         {dayTasks.length ? dayTasks.map((task) => (
-          <Pressable key={task.id} onPress={() => void markCompleted(task)} className="mb-2 flex-row items-center rounded-xl border border-white/10 bg-[#0b1c2e] p-4">
+          <View key={task.id} className="mb-2 flex-row items-center rounded-xl border border-white/10 bg-[#0b1c2e] p-4">\n            <Pressable onPress={() => void markCompleted(task)} className="flex-1 flex-row items-center">
             <Ionicons name={task.status === "completed" ? "checkmark-circle" : "ellipse-outline"} size={21} color={task.status === "completed" ? "#44e2cd" : "#8ca0b8"} />
             <View className="ml-3 flex-1">
               <Text className={task.status === "completed" ? "text-sm font-semibold text-white/40 line-through" : "text-sm font-semibold text-[#d4e4fa]"}>{task.title}</Text>
@@ -238,7 +256,7 @@ export default function TodayScreen() {
               ))}
               {apps.length === 0 ? <Text className="py-8 text-center text-sm text-white/45">No launchable apps found. Rebuild the Android development client and check app visibility settings.</Text> : null}
             </ScrollView>
-            <Pressable onPress={() => void saveApps()} disabled={saving || selectedIds.length === 0} className="mt-4 items-center rounded-xl bg-[#44e2cd] p-4" style={{ opacity: saving || selectedIds.length === 0 ? 0.45 : 1 }}>
+            <Pressable onPress={() => void saveApps()} disabled={saving} className="mt-4 items-center rounded-xl bg-[#44e2cd] p-4" style={{ opacity: saving ? 0.45 : 1 }}>
               <Text className="font-bold text-[#051424]">{saving ? "Saving…" : "Save selection"}</Text>
             </Pressable>
           </View>
@@ -247,15 +265,15 @@ export default function TodayScreen() {
       <Modal visible={createVisible} transparent animationType="fade" onRequestClose={() => setCreateVisible(false)}>
         <View className="flex-1 justify-center bg-black/60 px-5">
           <View className="rounded-2xl border border-white/10 bg-[#0b1c2e] p-5">
-            <Text className="text-lg font-bold text-[#d4e4fa]">Schedule a task</Text>
+            <Text className="text-lg font-bold text-[#d4e4fa]">{editingTask ? "Edit scheduled task" : "Schedule a task"}</Text>
             <TextInput value={taskTitle} onChangeText={setTaskTitle} placeholder="Task title" placeholderTextColor="#64748b" className="mt-4 rounded-xl border border-white/10 bg-white/5 px-3 py-3 text-sm text-white" />
             <View className="mt-3 flex-row gap-3">
               <View className="flex-1"><Text className="mb-1 text-xs text-white/50">Start · 24-hour</Text><TextInput value={taskStart} onChangeText={setTaskStart} keyboardType="numbers-and-punctuation" placeholder="09:00" placeholderTextColor="#64748b" className="rounded-xl border border-white/10 bg-white/5 px-3 py-3 text-sm text-white" /></View>
               <View className="flex-1"><Text className="mb-1 text-xs text-white/50">End · 24-hour</Text><TextInput value={taskEnd} onChangeText={setTaskEnd} keyboardType="numbers-and-punctuation" placeholder="10:00" placeholderTextColor="#64748b" className="rounded-xl border border-white/10 bg-white/5 px-3 py-3 text-sm text-white" /></View>
             </View>
             <View className="mt-5 flex-row gap-3">
-              <Pressable onPress={() => setCreateVisible(false)} className="flex-1 items-center rounded-xl bg-white/10 p-3"><Text className="font-semibold text-white">Cancel</Text></Pressable>
-              <Pressable onPress={() => void addTask()} className="flex-1 items-center rounded-xl bg-[#44e2cd] p-3"><Text className="font-bold text-[#051424]">Add task</Text></Pressable>
+              <Pressable onPress={() => { setCreateVisible(false); setEditingTask(null); setTaskTitle(""); }} className="flex-1 items-center rounded-xl bg-white/10 p-3"><Text className="font-semibold text-white">Cancel</Text></Pressable>
+              <Pressable onPress={() => void addTask()} className="flex-1 items-center rounded-xl bg-[#44e2cd] p-3"><Text className="font-bold text-[#051424]">{editingTask ? "Save changes" : "Add task"}</Text></Pressable>
             </View>
           </View>
         </View>
