@@ -17,7 +17,11 @@ export function openAccessibilitySettings(): void {
   return BlockDistractionsModule.openAccessibilitySettings();
 }
 
-export function hasAccessibilityPermission(): boolean {\n  return BlockDistractionsModule.hasAccessibilityPermission();\n}\n\nexport function hasOverlayPermission(): boolean {
+export function hasAccessibilityPermission(): boolean {
+  return BlockDistractionsModule.hasAccessibilityPermission();
+}
+
+export function hasOverlayPermission(): boolean {
   return BlockDistractionsModule.hasOverlayPermission();
 }
 
