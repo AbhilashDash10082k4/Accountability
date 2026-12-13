@@ -40,6 +40,24 @@ const withAppBlocker = (config) => {
       });
     }
 
+    // Add scheduled activation receiver. The existing accessibility service
+    // remains responsible for enforcing the block when a selected app is opened.
+    if (!mainApplication.receiver) {
+      mainApplication.receiver = [];
+    }
+    const hasActivationReceiver = mainApplication.receiver.some(
+      (r) => r.$['android:name'] === 'expo.modules.blockdistractions.AppBlockActivationReceiver'
+    );
+    if (!hasActivationReceiver) {
+      mainApplication.receiver.push({
+        $: {
+          'android:name': 'expo.modules.blockdistractions.AppBlockActivationReceiver',
+          'android:enabled': 'true',
+          'android:exported': 'false'
+        }
+      });
+    }
+
     // Add Blocker Activity
     if (!mainApplication.activity) {
       mainApplication.activity = [];
