@@ -1,7 +1,7 @@
 import React from "react";
 import { Stack } from "expo-router";
-import TasksScreen from "@/features/tasks/TasksScreen";
+import TodayScreen from "@/features/focusos/screens/TodayScreen";
 
-export default function TodayScreen() {
-  return <><Stack.Screen options={{headerShown:false}}/><TasksScreen/></>;
+export default function TodayRoute() {
+  return <><Stack.Screen options={{headerShown:false}}/><TodayScreen/></>;
 }
