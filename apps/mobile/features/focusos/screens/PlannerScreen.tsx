@@ -1,12 +1,10 @@
 import React, { useMemo, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { useRouter } from "expo-router";
 import { toDateKey } from "@/features/calendar/utils/date-utils";
 import { useFocusOSData } from "../hooks/useFocusOSData";
 
 export default function PlannerScreen() {
-  const router=useRouter();
   const {tasks,projects,updateTaskStatus}=useFocusOSData();
   const [date,setDate]=useState(toDateKey(new Date()));
   const move=(delta:number)=>{const d=new Date(date+"T00:00:00");d.setDate(d.getDate()+delta);setDate(toDateKey(d));};
@@ -15,7 +13,6 @@ export default function PlannerScreen() {
   return <View className="flex-1 bg-[#051424]"><ScrollView contentContainerStyle={{padding:20,paddingBottom:100}}>
     <Text className="text-[10px] font-bold uppercase tracking-[2px] text-[#44e2cd]">SCHEDULE</Text><Text className="mt-1 text-2xl font-bold text-[#d4e4fa]">Planner</Text>
     <View className="mt-5 mb-5 flex-row items-center justify-between rounded-2xl border border-white/10 bg-[#0b1c2e] p-3"><Pressable onPress={()=>move(-1)} className="p-2"><Ionicons name="chevron-back" size={22} color="#d4e4fa"/></Pressable><View className="items-center"><Text className="font-bold text-[#d4e4fa]">{new Date(date+"T00:00:00").toLocaleDateString(undefined,{weekday:"long",month:"long",day:"numeric"})}</Text><Pressable onPress={()=>setDate(toDateKey(new Date()))}><Text className="mt-1 text-[11px] font-semibold text-[#44e2cd]">Jump to today</Text></Pressable></View><Pressable onPress={()=>move(1)} className="p-2"><Ionicons name="chevron-forward" size={22} color="#d4e4fa"/></Pressable></View>
-    <Pressable onPress={()=>router.push({pathname:"/day-analytics",params:{date}})} className="mb-5 flex-row items-center justify-between rounded-xl border border-[#44e2cd]/20 bg-[#44e2cd]/5 p-4"><View><Text className="font-semibold text-[#44e2cd]">Open day analytics</Text><Text className="mt-1 text-xs text-white/45">Review tasks, completion and proof status</Text></View><Ionicons name="arrow-forward" size={18} color="#44e2cd"/></Pressable>
     <Text className="mb-3 mt-2 text-xs font-bold uppercase tracking-wider text-white/50">Scheduled tasks</Text>
     {dayFocus.map(task=><Pressable key={task.id} onPress={()=>void updateTaskStatus(task,task.status==="completed"?"todo":"completed")} className="mb-2 flex-row items-center rounded-xl border border-white/10 bg-[#0b1c2e] p-4"><Ionicons name={task.status==="completed"?"checkmark-circle":"ellipse-outline"} size={19} color={task.status==="completed"?"#44e2cd":"#8ca0b8"}/><View className="ml-3 flex-1"><Text className="font-semibold text-[#d4e4fa]">{task.title}</Text><Text className="mt-1 text-xs capitalize text-white/45">{task.status} · {task.priority} · {task.plannedMinutes} min</Text></View></Pressable>)}
     {dayFocus.length===0&&<Text className="rounded-xl border border-dashed border-white/15 p-5 text-center text-sm text-white/45">No scheduled tasks for this day.</Text>}
