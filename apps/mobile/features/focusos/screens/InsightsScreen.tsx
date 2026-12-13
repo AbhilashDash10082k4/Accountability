@@ -1,24 +1,29 @@
 import React, { useMemo } from "react";
-import { ScrollView, Text, View } from "react-native";
+import { Alert, Pressable, ScrollView, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusOSData } from "../hooks/useFocusOSData";
 
 export default function InsightsScreen(){
- const {tasks,goals,projects}=useFocusOSData();
- const today=new Date().toISOString().slice(0,10);
- const todayFocus=tasks.filter(t=>t.scheduledDate===today);
- const completedFocus=todayFocus.filter(t=>t.status==="completed").length;
- const completedTotal=completedFocus;
- const total=todayFocus.length;
+ const {tasks,goals,projects,sessions,startSession,pauseSession,resumeSession,finishSession}=useFocusOSData();
+ const today=new Date().toLocaleDateString("en-CA");
+ const todayTasks=tasks.filter(t=>t.scheduledDate===today);
+ const completedToday=todayTasks.filter(t=>t.status==="completed").length;
  const open=tasks.filter(t=>t.status!=="completed").length;
- const focusMinutes=useMemo(()=>tasks.reduce((sum,t)=>sum+(t.status==="completed"?t.plannedMinutes:0),0),[tasks]);
- const stats=[{label:"Today's tasks",value:total,icon:"calendar-outline" as const},{label:"Completed today",value:completedTotal,icon:"checkmark-circle-outline" as const},{label:"Open tasks",value:open,icon:"hourglass-outline" as const},{label:"Tracked planned time",value:`${focusMinutes} min`,icon:"time-outline" as const}];
+ const measuredSeconds=useMemo(()=>sessions.reduce((sum,s)=>sum+s.elapsedSeconds+(s.status==="active"&&s.lastResumedAt?Math.max(0,Math.floor((Date.now()-new Date(s.lastResumedAt).getTime())/1000)):0),0),[sessions]);
+ const activeSessions=sessions.filter(s=>s.status==="active"||s.status==="paused").sort((a,b)=>b.startedAt.localeCompare(a.startedAt));
+ const recent=sessions.filter(s=>s.status==="completed").sort((a,b)=>b.startedAt.localeCompare(a.startedAt)).slice(0,8);
+ const minutes=Math.floor(measuredSeconds/60);
+ const stats=[{label:"Today's tasks",value:todayTasks.length,icon:"calendar-outline" as const},{label:"Completed today",value:completedToday,icon:"checkmark-circle-outline" as const},{label:"Open tasks",value:open,icon:"hourglass-outline" as const},{label:"Measured focus",value:`${minutes} min`,icon:"time-outline" as const}];
+ const act=async(fn:()=>Promise<void>)=>{try{await fn()}catch(e){Alert.alert("Session update failed",e instanceof Error?e.message:"Try again.")}};
  return <View className="flex-1 bg-[#051424]"><ScrollView contentContainerStyle={{padding:20,paddingBottom:100}}>
-  <Text className="text-[10px] font-bold uppercase tracking-[2px] text-[#44e2cd]">PERFORMANCE</Text><Text className="mt-1 text-2xl font-bold text-[#d4e4fa]">Insights</Text><Text className="mt-1 text-xs text-white/45">A snapshot of your execution and long-term progress.</Text>
+  <Text className="text-[10px] font-bold uppercase tracking-[2px] text-[#44e2cd]">PERFORMANCE</Text><Text className="mt-1 text-2xl font-bold text-[#d4e4fa]">Insights</Text><Text className="mt-1 text-xs text-white/45">Execution, measured focus time and long-term progress.</Text>
   <View className="mt-5 flex-row flex-wrap gap-3">{stats.map(item=><View key={item.label} className="w-[48%] rounded-2xl border border-white/10 bg-[#0b1c2e] p-4"><Ionicons name={item.icon} size={18} color="#44e2cd"/><Text className="mt-3 text-xs text-white/50">{item.label}</Text><Text className="mt-1 text-2xl font-bold text-[#d4e4fa]">{item.value}</Text></View>)}</View>
-  <View className="mt-5 rounded-2xl border border-white/10 bg-[#0b1c2e] p-4"><Text className="text-base font-bold text-[#d4e4fa]">Today's completion</Text><View className="mt-4 h-2 overflow-hidden rounded-full bg-white/10"><View className="h-full bg-[#44e2cd]" style={{width:`${total?completedTotal/total*100:0}%`}}/></View><Text className="mt-2 text-xs text-white/45">{total?Math.round(completedTotal/total*100):0}% complete · {completedTotal} of {total} scheduled tasks</Text></View>
+  <View className="mt-5 rounded-2xl border border-white/10 bg-[#0b1c2e] p-4"><Text className="text-base font-bold text-[#d4e4fa]">Today's completion</Text><View className="mt-4 h-2 overflow-hidden rounded-full bg-white/10"><View className="h-full bg-[#44e2cd]" style={{width:`${todayTasks.length?completedToday/todayTasks.length*100:0}%`}}/></View><Text className="mt-2 text-xs text-white/45">{todayTasks.length?Math.round(completedToday/todayTasks.length*100):0}% complete · {completedToday} of {todayTasks.length} scheduled tasks</Text></View>
+  <View className="mb-3 mt-6 flex-row items-center justify-between"><Text className="text-base font-bold text-[#d4e4fa]">Focus sessions</Text><Text className="text-xs text-white/40">{activeSessions.length} in progress</Text></View>
+  {activeSessions.length?activeSessions.map(session=>{const task=tasks.find(t=>t.id===session.taskId);return <View key={session.id} className="mb-2 rounded-xl border border-white/10 bg-[#0b1c2e] p-4"><Text className="font-semibold text-[#d4e4fa]">{task?.title??"Task session"}</Text><Text className="mt-1 text-xs capitalize text-white/45">{session.status} · {Math.floor(session.elapsedSeconds/60)} min recorded</Text><View className="mt-3 flex-row gap-2">{session.status==="active"?<Pressable onPress={()=>void act(()=>pauseSession(session))} className="rounded-lg bg-white/10 px-3 py-2"><Text className="text-xs font-semibold text-[#d4e4fa]">Pause</Text></Pressable>:<Pressable onPress={()=>void act(()=>resumeSession(session))} className="rounded-lg bg-white/10 px-3 py-2"><Text className="text-xs font-semibold text-[#d4e4fa]">Resume</Text></Pressable>}<Pressable onPress={()=>void act(()=>finishSession(session))} className="rounded-lg bg-[#44e2cd]/15 px-3 py-2"><Text className="text-xs font-semibold text-[#44e2cd]">Finish</Text></Pressable></View></View>}) : <Text className="rounded-xl border border-dashed border-white/15 p-4 text-center text-xs text-white/45">No active sessions.</Text>}
+  <Text className="mb-3 mt-6 text-base font-bold text-[#d4e4fa]">Recent completed sessions</Text>
+  {recent.length?recent.map(session=><View key={session.id} className="mb-2 flex-row items-center justify-between rounded-xl border border-white/10 bg-[#0b1c2e] p-3"><View className="flex-1 pr-3"><Text className="font-medium text-[#d4e4fa]">{tasks.find(t=>t.id===session.taskId)?.title??"Deleted task"}</Text><Text className="mt-1 text-[11px] text-white/40">{new Date(session.startedAt).toLocaleString()}</Text></View><Text className="text-sm font-bold text-[#44e2cd]">{Math.round(session.elapsedSeconds/60)} min</Text></View>):<Text className="text-xs text-white/40">Completed sessions will appear here.</Text>}
   <Text className="mb-3 mt-6 text-base font-bold text-[#d4e4fa]">Long-term progress</Text>
   {goals.map(goal=>{const linkedProjects=projects.filter(p=>p.goalId===goal.id);const linkedTasks=tasks.filter(t=>t.goalId===goal.id||linkedProjects.some(p=>p.id===t.projectId));const pct=linkedTasks.length?Math.round(linkedTasks.filter(t=>t.status==="completed").length/linkedTasks.length*100):goal.progressPercent;return <View key={goal.id} className="mb-3 rounded-xl border border-white/10 bg-[#0b1c2e] p-4"><Text className="font-semibold text-[#d4e4fa]">{goal.title}</Text><View className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/10"><View className="h-full bg-[#44e2cd]" style={{width:`${pct}%`}}/></View><Text className="mt-2 text-[11px] text-white/45">{pct}% · {linkedProjects.length} projects · {linkedTasks.length} tasks</Text></View>})}
-  <View className="mt-2 rounded-xl border border-white/10 bg-[#0b1c2e] p-4"><Text className="text-xs leading-5 text-white/45">These metrics use locally stored task and project records. Focus time is not yet calculated from session records, so planned minutes are shown separately and are not represented as measured focus time.</Text></View>
  </ScrollView></View>;
 }
