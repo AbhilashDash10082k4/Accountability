@@ -78,6 +78,7 @@ export function useAppBlocking(userId: string | null, tasks: readonly FocusTask[
           if (triggerAt !== null) {
             nativeBlocker.scheduleBlockActivation(
               triggerAt,
+              date,
               [...next.selectedAppIds],
               pendingTaskLabel(tasks, date),
             );
