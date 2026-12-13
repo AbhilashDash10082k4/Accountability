@@ -15,6 +15,6 @@ class AppBlockActivationReceiver : BroadcastReceiver() {
         preferences.edit()
             .putStringSet("blocked_apps", apps.toSet())
             .putString("pending_tasks", tasks)
-            .apply()
+            .commit()
     }
 }
