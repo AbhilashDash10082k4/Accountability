@@ -1,0 +1,169 @@
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { ActivityIndicator, Alert, Modal, Platform, Pressable, ScrollView, Text, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { useFocusOSData } from "../hooks/useFocusOSData";
+import { useAppBlocking } from "../hooks/useAppBlocking";
+import {
+  getInstalledApps,
+  hasAccessibilityPermission,
+  hasOverlayPermission,
+  openAccessibilitySettings,
+  openOverlaySettings,
+  type AppInfo,
+} from "@/modules/block-distractions";
+
+function todayKey() {
+  const date = new Date();
+  return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,"0")}-${String(date.getDate()).padStart(2,"0")}`;
+}
+
+export default function TodayScreen() {
+  const { tasks, loading, error, userId, updateTaskStatus, refresh } = useFocusOSData();
+  const blocker = useAppBlocking(userId, tasks);
+  const [apps, setApps] = useState<AppInfo[]>([]);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [pickerVisible, setPickerVisible] = useState(false);
+  const [accessibilityEnabled, setAccessibilityEnabled] = useState(false);
+  const [overlayEnabled, setOverlayEnabled] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const date = todayKey();
+  const dayTasks = useMemo(
+    () => tasks.filter((task) => task.scheduledDate === date)
+      .sort((a,b) => (a.scheduledStart ?? "99:99").localeCompare(b.scheduledStart ?? "99:99")),
+    [tasks, date],
+  );
+  const completed = dayTasks.filter((task) => task.status === "completed").length;
+
+  const refreshPermissions = useCallback(() => {
+    if (Platform.OS !== "android") return;
+    try {
+      setAccessibilityEnabled(hasAccessibilityPermission());
+      setOverlayEnabled(hasOverlayPermission());
+    } catch {
+      setAccessibilityEnabled(false);
+      setOverlayEnabled(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    setSelectedIds([...(blocker.policy?.selectedAppIds ?? [])]);
+  }, [blocker.policy?.date, blocker.policy?.selectedAppIds.join("|")]);
+
+  useEffect(() => {
+    if (Platform.OS !== "android") return;
+    refreshPermissions();
+    try {
+      setApps(getInstalledApps().sort((a,b)=>a.name.localeCompare(b.name)));
+    } catch {
+      setApps([]);
+    }
+  }, [refreshPermissions]);
+
+  const openPicker = () => {
+    if (blocker.policy?.status === "active") {
+      Alert.alert("Blocking is active", "App selection is locked until all of today's tasks are manually completed.");
+      return;
+    }
+    setSelectedIds([...(blocker.policy?.selectedAppIds ?? [])]);
+    setPickerVisible(true);
+  };
+
+  const toggleApp = (packageName: string) => {
+    setSelectedIds((current) => current.includes(packageName)
+      ? current.filter((id) => id !== packageName)
+      : [...current, packageName]);
+  };
+
+  const saveApps = async () => {
+    setSaving(true);
+    try {
+      await blocker.saveSelection(selectedIds);
+      setPickerVisible(false);
+    } catch (cause) {
+      Alert.alert("Couldn't save app selection", cause instanceof Error ? cause.message : "Please try again.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const openPermission = (kind: "accessibility" | "overlay") => {
+    try {
+      if (kind === "accessibility") openAccessibilitySettings();
+      else openOverlaySettings();
+    } catch {
+      Alert.alert("Unable to open settings", "Open Android Settings and grant the required permission manually.");
+    }
+  };
+
+  const markCompleted = async (task: (typeof dayTasks)[number]) => {
+    try {
+      await updateTaskStatus(task, task.status === "completed" ? "todo" : "completed");
+      await blocker.refresh();
+    } catch (cause) {
+      Alert.alert("Task update failed", cause instanceof Error ? cause.message : "Please try again.");
+    }
+  };
+
+  const policyLabel = blocker.policy?.status === "active" ? "Blocking active"
+    : blocker.policy?.status === "armed" ? "Armed · waiting for first task"
+    : blocker.policy?.status === "released" ? "Released · all tasks complete"
+    : "Not configured";
+
+  if (loading) return <View className="flex-1 items-center justify-center bg-[#051424]"><ActivityIndicator color="#44e2cd"/></View>;
+
+  return <View className="flex-1 bg-[#051424]">
+    <ScrollView contentContainerStyle={{padding:20,paddingBottom:110}}>
+      <Text className="text-[10px] font-bold uppercase tracking-[2px] text-[#44e2cd]">FOCUSOS · DAILY OVERVIEW</Text>
+      <Text className="mt-1 text-2xl font-bold text-[#d4e4fa]">Today</Text>
+      <Text className="mt-1 text-xs text-white/45">{new Date().toLocaleDateString(undefined,{weekday:"long",month:"long",day:"numeric"})}</Text>
+      {error || blocker.error ? <Text className="mt-3 text-xs text-rose-400">{error ?? blocker.error}</Text> : null}
+      <View className="mt-5 flex-row gap-2">
+        {[{label:"Scheduled",value:dayTasks.length},{label:"Completed",value:completed},{label:"Remaining",value:dayTasks.length-completed}].map(item=><View key={item.label} className="flex-1 rounded-xl border border-white/10 bg-[#0b1c2e] p-3"><Text className="text-[10px] text-white/45">{item.label}</Text><Text className="mt-1 text-xl font-bold text-[#d4e4fa]">{item.value}</Text></View>)}
+      </View>
+
+      <View className="mt-5 rounded-2xl border border-white/10 bg-[#0b1c2e] p-4">
+        <View className="flex-row items-center justify-between">
+          <View className="flex-1 pr-3">
+            <Text className="text-base font-bold text-[#d4e4fa]">App blocking</Text>
+            <Text className="mt-1 text-xs text-white/50">{policyLabel}</Text>
+          </View>
+          <Ionicons name="shield-checkmark-outline" size={24} color={blocker.policy?.status==="active"?"#fb7185":"#44e2cd"}/>
+        </View>
+        <Text className="mt-3 text-xs leading-5 text-white/55">
+          {blocker.policy?.status === "active"
+            ? "Selected apps stay blocked until every task scheduled for today is manually marked complete."
+            : "Choose distracting apps once. Blocking starts at the first scheduled task start time."}
+        </Text>
+        <Pressable onPress={openPicker} disabled={blocker.policy?.status==="active"} className="mt-4 flex-row items-center justify-between rounded-xl border border-[#44e2cd]/25 bg-[#44e2cd]/10 p-3">
+          <View><Text className="text-sm font-semibold text-[#44e2cd]">{blocker.policy?.selectedAppIds.length ? "Change selected apps" : "Select apps to block"}</Text><Text className="mt-1 text-[11px] text-white/45">{blocker.policy?.selectedAppIds.length ?? 0} apps selected</Text></View>
+          <Ionicons name="chevron-forward" size={18} color="#44e2cd"/>
+        </Pressable>
+        {Platform.OS === "android" ? <View className="mt-4 gap-2">
+          <Pressable onPress={()=>openPermission("accessibility")} className="flex-row items-center justify-between rounded-lg bg-white/5 p-3"><Text className="text-xs text-white/75">Accessibility service</Text><Text className={accessibilityEnabled?"text-xs text-emerald-400":"text-xs text-amber-400"}>{accessibilityEnabled?"Enabled":"Enable"}</Text></Pressable>
+          <Pressable onPress={()=>openPermission("overlay")} className="flex-row items-center justify-between rounded-lg bg-white/5 p-3"><Text className="text-xs text-white/75">Display over other apps</Text><Text className={overlayEnabled?"text-xs text-emerald-400":"text-xs text-amber-400"}>{overlayEnabled?"Enabled":"Enable"}</Text></Pressable>
+        </View> : <Text className="mt-3 text-xs text-amber-300">Native app enforcement is currently Android-only.</Text>}
+        {blocker.policy?.status === "armed" && dayTasks.every(task=>!task.scheduledStart) ? <Text className="mt-3 text-xs text-amber-300">Add a start time to at least one task today to activate blocking.</Text> : null}
+      </View>
+
+      <View className="mb-3 mt-6 flex-row items-center justify-between"><Text className="text-base font-bold text-[#d4e4fa]">Today's tasks</Text><Pressable onPress={()=>void refresh()}><Ionicons name="refresh" size={18} color="#44e2cd"/></Pressable></View>
+      {dayTasks.length ? dayTasks.map(task=><Pressable key={task.id} onPress={()=>void markCompleted(task)} className="mb-2 flex-row items-center rounded-xl border border-white/10 bg-[#0b1c2e] p-4">
+        <Ionicons name={task.status==="completed"?"checkmark-circle":"ellipse-outline"} size={21} color={task.status==="completed"?"#44e2cd":"#8ca0b8"}/>
+        <View className="ml-3 flex-1"><Text className={task.status==="completed"?"text-sm font-semibold text-white/40 line-through":"text-sm font-semibold text-[#d4e4fa]"}>{task.title}</Text><Text className="mt-1 text-[11px] text-white/45">{task.scheduledStart ?? "No start time"}{task.scheduledEnd ? ` – ${task.scheduledEnd}` : ""} · {task.plannedMinutes} min</Text></View>
+        <Text className="text-[10px] text-white/40">{task.status==="completed"?"Undo":"Complete"}</Text>
+      </Pressable>) : <View className="rounded-xl border border-dashed border-white/15 p-6"><Text className="text-center text-sm text-white/45">No tasks scheduled for today.</Text></View>}
+    </ScrollView>
+
+    <Modal visible={pickerVisible} animationType="slide" transparent onRequestClose={()=>setPickerVisible(false)}>
+      <View className="flex-1 justify-end bg-black/60">
+        <View className="max-h-[82%] rounded-t-3xl border-t border-white/10 bg-[#071a2b] p-5">
+          <View className="mb-4 flex-row items-center justify-between"><View><Text className="text-lg font-bold text-[#d4e4fa]">Choose distracting apps</Text><Text className="mt-1 text-xs text-white/45">{selectedIds.length} selected</Text></View><Pressable onPress={()=>setPickerVisible(false)}><Ionicons name="close" size={24} color="#d4e4fa"/></Pressable></View>
+          <ScrollView>
+            {apps.map(app=><Pressable key={app.packageName} onPress={()=>toggleApp(app.packageName)} className="mb-2 flex-row items-center justify-between rounded-xl bg-white/5 p-3"><View className="flex-1 pr-3"><Text className="text-sm font-medium text-[#d4e4fa]">{app.name}</Text><Text className="mt-1 text-[10px] text-white/35">{app.packageName}</Text></View><Ionicons name={selectedIds.includes(app.packageName)?"checkbox":"square-outline"} size={22} color={selectedIds.includes(app.packageName)?"#44e2cd":"#64748b"}/></Pressable>)}
+            {apps.length===0 ? <Text className="py-8 text-center text-sm text-white/45">No launchable apps found. Check Android app visibility permissions and rebuild the development client.</Text> : null}
+          </ScrollView>
+          <Pressable onPress={()=>void saveApps()} disabled={saving || selectedIds.length===0} className="mt-4 items-center rounded-xl bg-[#44e2cd] p-4" style={{opacity:saving||selectedIds.length===0?0.45:1}}><Text className="font-bold text-[#051424]">{saving?"Saving…":"Save selection"}</Text></Pressable>
+        </View>
+      </View>
+    </Modal>
+  </View>;
+}
