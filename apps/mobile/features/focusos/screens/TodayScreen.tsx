@@ -20,7 +20,7 @@ function todayKey() {
 export default function TodayScreen() {
   const { tasks, loading, error, userId, updateTaskStatus, refresh } = useFocusOSData();
   const blocker = useAppBlocking(userId, tasks);
-  const [apps, setApps] = useState<AppInfo[]>([]);
+  const [apps, setApps] = useState<{name:string;packageName:string}[]>([]);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [pickerVisible, setPickerVisible] = useState(false);
   const [accessibilityEnabled, setAccessibilityEnabled] = useState(false);
@@ -139,8 +139,8 @@ export default function TodayScreen() {
           <Ionicons name="chevron-forward" size={18} color="#44e2cd"/>
         </Pressable>
         {Platform.OS === "android" ? <View className="mt-4 gap-2">
-          <Pressable onPress={()=>openPermission("accessibility")} className="flex-row items-center justify-between rounded-lg bg-white/5 p-3"><Text className="text-xs text-white/75">Accessibility service</Text><Text className={accessibilityEnabled?"text-xs text-emerald-400":"text-xs text-amber-400"}>{accessibilityEnabled?"Enabled":"Enable"}</Text></Pressable>
-          <Pressable onPress={()=>openPermission("overlay")} className="flex-row items-center justify-between rounded-lg bg-white/5 p-3"><Text className="text-xs text-white/75">Display over other apps</Text><Text className={overlayEnabled?"text-xs text-emerald-400":"text-xs text-amber-400"}>{overlayEnabled?"Enabled":"Enable"}</Text></Pressable>
+          <Pressable onPress={()=>void openPermission("accessibility")} className="flex-row items-center justify-between rounded-lg bg-white/5 p-3"><Text className="text-xs text-white/75">Accessibility service</Text><Text className={accessibilityEnabled?"text-xs text-emerald-400":"text-xs text-amber-400"}>{accessibilityEnabled?"Enabled":"Enable"}</Text></Pressable>
+          <Pressable onPress={()=>void openPermission("overlay")} className="flex-row items-center justify-between rounded-lg bg-white/5 p-3"><Text className="text-xs text-white/75">Display over other apps</Text><Text className={overlayEnabled?"text-xs text-emerald-400":"text-xs text-amber-400"}>{overlayEnabled?"Enabled":"Enable"}</Text></Pressable>
         </View> : <Text className="mt-3 text-xs text-amber-300">Native app enforcement is currently Android-only.</Text>}
         {blocker.policy?.status === "armed" && dayTasks.every(task=>!task.scheduledStart) ? <Text className="mt-3 text-xs text-amber-300">Add a start time to at least one task today to activate blocking.</Text> : null}
       </View>
