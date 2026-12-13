@@ -43,7 +43,11 @@ export function evaluateAppBlockPolicy(input: AppBlockPolicyInput): AppBlockPoli
   const scheduledTasks = todayTasks.filter((task) => task.scheduledStart !== null);
   const base = { ...state, selectedAppIds };
 
-  if (todayTasks.length > 0 && todayTasks.every((task) => task.status === "completed")) {\n    return { ...base, status: "released", releasedAt: state.releasedAt ?? now.toISOString() };\n  }\n\n  if (state.status === "active") {
+  if (todayTasks.length > 0 && todayTasks.every((task) => task.status === "completed")) {
+    return { ...base, status: "released", releasedAt: state.releasedAt ?? now.toISOString() };
+  }
+
+  if (state.status === "active") {
     if (todayTasks.length > 0 && todayTasks.every((task) => task.status === "completed")) {
       return { ...base, status: "released", releasedAt: now.toISOString() };
     }
