@@ -65,3 +65,30 @@ test("does not activate when all tasks were completed before the start time", ()
   });
   assert.equal(result.status, "released");
 });
+
+test("keeps a moved task in the activation snapshot until it is completed", () => {
+  const active = {
+    ...createAppBlockPolicyState(date, ["com.example.social"]),
+    status: "active" as const,
+    requiredTaskIds: ["a", "b"],
+    activatedAt: new Date(2026, 11, 13, 9, 0).toISOString(),
+  };
+  const moved = evaluateAppBlockPolicy({
+    state: active,
+    tasks: [
+      task("a", "09:00", "completed"),
+      { ...task("b", "11:00", "todo"), scheduledDate: "2026-12-14" },
+    ],
+    now: new Date(2026, 11, 13, 13, 0),
+  });
+  assert.equal(moved.status, "active");
+  const completed = evaluateAppBlockPolicy({
+    state: moved,
+    tasks: [
+      task("a", "09:00", "completed"),
+      { ...task("b", "11:00", "completed"), scheduledDate: "2026-12-14" },
+    ],
+    now: new Date(2026, 11, 13, 14, 0),
+  });
+  assert.equal(completed.status, "released");
+});
