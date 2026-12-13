@@ -20,9 +20,15 @@ export interface AppBlockPolicyInput {
 /** Convert a local day and HH:mm time to a local Date. */
 function scheduledDateTime(day: string, time: string): Date | null {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || !/^\d{2}:\d{2}$/.test(time)) return null;
-  const [year, month, date] = day.split("-").map(Number);
-  const [hours, minutes] = time.split(":").map(Number);
-  if (hours > 23 || minutes > 59) return null;
+  const dayParts = day.split("-");
+  const timeParts = time.split(":");
+  const year = Number(dayParts[0]);
+  const month = Number(dayParts[1]);
+  const date = Number(dayParts[2]);
+  const hours = Number(timeParts[0]);
+  const minutes = Number(timeParts[1]);
+  if (![year, month, date, hours, minutes].every(Number.isFinite)) return null;
+  if (month < 1 || month > 12 || date < 1 || date > 31 || hours > 23 || minutes > 59) return null;
   const value = new Date(year, month - 1, date, hours, minutes, 0, 0);
   return value.getFullYear() === year && value.getMonth() === month - 1 && value.getDate() === date
     ? value
@@ -47,12 +53,7 @@ export function evaluateAppBlockPolicy(input: AppBlockPolicyInput): AppBlockPoli
     return { ...base, status: "released", releasedAt: state.releasedAt ?? now.toISOString() };
   }
 
-  if (state.status === "active") {
-    if (todayTasks.length > 0 && todayTasks.every((task) => task.status === "completed")) {
-      return { ...base, status: "released", releasedAt: now.toISOString() };
-    }
-    return base;
-  }
+  if (state.status === "active") return base;
 
   if (state.status === "released" && todayTasks.length > 0 && todayTasks.every((task) => task.status === "completed")) {
     return base;
@@ -71,7 +72,7 @@ export function evaluateAppBlockPolicy(input: AppBlockPolicyInput): AppBlockPoli
     return {
       ...base,
       status: "active",
-      activatedAt: state.status === "active" ? state.activatedAt : now.toISOString(),
+      activatedAt: now.toISOString(),
       releasedAt: null,
     };
   }
