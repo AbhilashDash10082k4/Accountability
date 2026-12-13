@@ -81,6 +81,44 @@ export function useFocusOSData() {
     await repos.projects.upsert(item); await refresh();
   }, [userId, goals, refresh]);
 
+  const updateGoal = useCallback(async (goal: FocusGoal, patch: Partial<Pick<FocusGoal, "title" | "description" | "category" | "status" | "targetDate" | "progressPercent">>) => {
+    if (!userId || goal.userId !== userId) throw new Error("You cannot edit a goal outside the signed-in account.");
+    const repos = await createFocusOSLocalRepositories();
+    await repos.goals.upsert({ ...goal, ...patch, title: patch.title?.trim() ?? goal.title, updatedAt: new Date().toISOString() });
+    await refresh();
+  }, [userId, refresh]);
+
+  const deleteGoal = useCallback(async (goal: FocusGoal) => {
+    if (!userId || goal.userId !== userId) throw new Error("You cannot delete a goal outside the signed-in account.");
+    const repos = await createFocusOSLocalRepositories();
+    const linkedProjects = projects.filter((project) => project.goalId === goal.id);
+    const linkedTasks = tasks.filter((task) => task.goalId === goal.id || linkedProjects.some((project) => project.id === task.projectId));
+    for (const task of linkedTasks) {
+      await repos.tasks.upsert({ ...task, goalId: task.goalId === goal.id ? null : task.goalId, projectId: linkedProjects.some((project) => project.id === task.projectId) ? null : task.projectId, updatedAt: new Date().toISOString() });
+    }
+    for (const project of linkedProjects) await repos.projects.upsert({ ...project, goalId: null, updatedAt: new Date().toISOString() });
+    await repos.goals.softDelete(goal.id);
+    await refresh();
+  }, [userId, projects, tasks, refresh]);
+
+  const updateProject = useCallback(async (project: FocusProject, patch: Partial<Pick<FocusProject, "name" | "description" | "goalId" | "status" | "targetDate">>) => {
+    if (!userId || project.userId !== userId) throw new Error("You cannot edit a project outside the signed-in account.");
+    if (patch.goalId && !goals.some((goal) => goal.id === patch.goalId && goal.userId === userId)) throw new Error("The selected goal does not belong to this account.");
+    const repos = await createFocusOSLocalRepositories();
+    await repos.projects.upsert({ ...project, ...patch, name: patch.name?.trim() ?? project.name, updatedAt: new Date().toISOString() });
+    await refresh();
+  }, [userId, goals, refresh]);
+
+  const deleteProject = useCallback(async (project: FocusProject) => {
+    if (!userId || project.userId !== userId) throw new Error("You cannot delete a project outside the signed-in account.");
+    const repos = await createFocusOSLocalRepositories();
+    for (const task of tasks.filter((item) => item.projectId === project.id)) {
+      await repos.tasks.upsert({ ...task, projectId: null, updatedAt: new Date().toISOString() });
+    }
+    await repos.projects.softDelete(project.id);
+    await refresh();
+  }, [userId, tasks, refresh]);
+
   const createTask = useCallback(async (
     title: string, projectId: string | null = null, goalId: string | null = null,
     scheduledDate: string | null = null, scheduledStart: string | null = null, scheduledEnd: string | null = null,
@@ -163,7 +201,7 @@ export function useFocusOSData() {
 
   return {
     goals, projects, tasks, sessions, loading, error, userId, refresh,
-    createGoal, createProject, createTask, updateTask, updateTaskStatus, deleteTask,
+    createGoal, updateGoal, deleteGoal, createProject, updateProject, deleteProject, createTask, updateTask, updateTaskStatus, deleteTask,
     startSession, pauseSession, resumeSession, finishSession,
   };
 }
