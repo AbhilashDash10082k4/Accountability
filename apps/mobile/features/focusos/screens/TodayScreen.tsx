@@ -31,7 +31,8 @@ export default function TodayScreen() {
   const [accessibilityEnabled, setAccessibilityEnabled] = useState(false);
   const [overlayEnabled, setOverlayEnabled] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [createVisible, setCreateVisible] = useState(false);\n  const [editingTask, setEditingTask] = useState<(typeof tasks)[number] | null>(null);
+  const [createVisible, setCreateVisible] = useState(false);
+  const [editingTask, setEditingTask] = useState<(typeof tasks)[number] | null>(null);
   const [taskTitle, setTaskTitle] = useState("");
   const [taskStart, setTaskStart] = useState("09:00");
   const [taskEnd, setTaskEnd] = useState("10:00");
@@ -119,7 +120,10 @@ export default function TodayScreen() {
       return;
     }
     try {
-      if (editingTask) {\n        await updateTask(editingTask, { title: taskTitle.trim(), scheduledDate: date, scheduledStart: taskStart, scheduledEnd: taskEnd, plannedMinutes: (Number(taskEnd.slice(0,2))*60+Number(taskEnd.slice(3,5)))-(Number(taskStart.slice(0,2))*60+Number(taskStart.slice(3,5))), estimatedMinutes: (Number(taskEnd.slice(0,2))*60+Number(taskEnd.slice(3,5)))-(Number(taskStart.slice(0,2))*60+Number(taskStart.slice(3,5))) });\n        setEditingTask(null);\n      } else { await createTask(taskTitle.trim(), null, null, date, taskStart, taskEnd); }
+      if (editingTask) {
+        await updateTask(editingTask, { title: taskTitle.trim(), scheduledDate: date, scheduledStart: taskStart, scheduledEnd: taskEnd, plannedMinutes: (Number(taskEnd.slice(0,2))*60+Number(taskEnd.slice(3,5)))-(Number(taskStart.slice(0,2))*60+Number(taskStart.slice(3,5))), estimatedMinutes: (Number(taskEnd.slice(0,2))*60+Number(taskEnd.slice(3,5)))-(Number(taskStart.slice(0,2))*60+Number(taskStart.slice(3,5))) });
+        setEditingTask(null);
+      } else { await createTask(taskTitle.trim(), null, null, date, taskStart, taskEnd); }
       setTaskTitle("");
       setCreateVisible(false);
       await refresh();
@@ -231,14 +235,18 @@ export default function TodayScreen() {
           <View className="flex-row items-center gap-4"><Pressable onPress={() => setCreateVisible(true)}><Ionicons name="add-circle-outline" size={22} color="#44e2cd" /></Pressable><Pressable onPress={() => void refresh()}><Ionicons name="refresh" size={18} color="#44e2cd" /></Pressable></View>
         </View>
         {dayTasks.length ? dayTasks.map((task) => (
-          <View key={task.id} className="mb-2 flex-row items-center rounded-xl border border-white/10 bg-[#0b1c2e] p-4">\n            <Pressable onPress={() => void markCompleted(task)} className="flex-1 flex-row items-center">
+          <View key={task.id} className="mb-2 flex-row items-center rounded-xl border border-white/10 bg-[#0b1c2e] p-4">
+            <Pressable onPress={() => void markCompleted(task)} className="flex-1 flex-row items-center">
             <Ionicons name={task.status === "completed" ? "checkmark-circle" : "ellipse-outline"} size={21} color={task.status === "completed" ? "#44e2cd" : "#8ca0b8"} />
             <View className="ml-3 flex-1">
               <Text className={task.status === "completed" ? "text-sm font-semibold text-white/40 line-through" : "text-sm font-semibold text-[#d4e4fa]"}>{task.title}</Text>
               <Text className="mt-1 text-[11px] text-white/45">{task.scheduledStart ?? "No start time"}{task.scheduledEnd ? ` – ${task.scheduledEnd}` : ""} · {task.plannedMinutes} min</Text>
             </View>
             <Text className="text-[10px] text-white/40">{task.status === "completed" ? "Undo" : "Complete"}</Text>
-          </Pressable>
+            </Pressable>
+            <Pressable onPress={() => openEditTask(task)} className="ml-3 p-1"><Ionicons name="create-outline" size={18} color="#44e2cd" /></Pressable>
+            <Pressable onPress={() => removeTask(task)} className="ml-2 p-1"><Ionicons name="trash-outline" size={18} color="#fb7185" /></Pressable>
+          </View>
         )) : (
           <View className="rounded-xl border border-dashed border-white/15 p-6"><Text className="text-center text-sm text-white/45">No tasks scheduled for today.</Text></View>
         )}
