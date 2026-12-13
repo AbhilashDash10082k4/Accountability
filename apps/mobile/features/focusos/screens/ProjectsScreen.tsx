@@ -10,7 +10,7 @@ import type { FocusProject } from "@repo/types";
 
 export default function ProjectsScreen() {
   const params = useLocalSearchParams<{projectId?:string}>();
-  const { projects,goals,tasks,loading,error,createProject,createTask } = useFocusOSData();
+  const { projects,goals,tasks,loading,error,createProject,createTask,updateTaskStatus,deleteTask } = useFocusOSData();
   const [selected,setSelected] = useState<FocusProject | null>(null);
   useEffect(()=>{ if(params.projectId){ const found=projects.find(p=>p.id===params.projectId); if(found)setSelected(found); } },[params.projectId,projects]);
   const [showProjectModal,setShowProjectModal] = useState(false);
@@ -31,7 +31,7 @@ export default function ProjectsScreen() {
           <View className="mt-4 flex-row gap-2"><View className="flex-1 rounded-xl bg-white/5 p-3"><Text className="text-xs text-white/50">Tasks</Text><Text className="mt-1 text-xl font-bold text-[#d4e4fa]">{selectedTasks.length}</Text></View><View className="flex-1 rounded-xl bg-white/5 p-3"><Text className="text-xs text-white/50">Completed</Text><Text className="mt-1 text-xl font-bold text-[#44e2cd]">{selectedTasks.filter(t=>t.status==="completed").length}</Text></View><View className="flex-1 rounded-xl bg-white/5 p-3"><Text className="text-xs text-white/50">Remaining</Text><Text className="mt-1 text-xl font-bold text-[#d4e4fa]">{selectedTasks.filter(t=>t.status!=="completed").length}</Text></View></View>
         </View>
         <Text className="mb-3 text-base font-bold text-[#d4e4fa]">Project tasks</Text>
-        {selectedTasks.length ? selectedTasks.map(task=><View key={task.id} className="mb-2 rounded-xl border border-white/10 bg-[#0b1c2e] p-4"><Text className="font-semibold text-[#d4e4fa]">{task.title}</Text><Text className="mt-1 text-xs capitalize text-white/45">{task.status} · {task.priority} · {task.estimatedMinutes} min</Text></View>) : <Text className="rounded-xl border border-dashed border-white/15 p-5 text-center text-sm text-white/45">No tasks linked to this project yet.</Text>}
+        {selectedTasks.length ? selectedTasks.map(task=><View key={task.id} className="mb-2 flex-row items-center rounded-xl border border-white/10 bg-[#0b1c2e] p-4"><Pressable onPress={()=>void updateTaskStatus(task,task.status==="completed"?"todo":"completed")} className="flex-1"><Text className="font-semibold text-[#d4e4fa]">{task.title}</Text><Text className="mt-1 text-xs capitalize text-white/45">{task.status} · {task.priority} · {task.estimatedMinutes} min</Text></Pressable><Pressable onPress={()=>void deleteTask(task)} className="ml-3 p-2"><Ionicons name="trash-outline" size={17} color="#fb7185"/></Pressable></View>) : <Text className="rounded-xl border border-dashed border-white/15 p-5 text-center text-sm text-white/45">No tasks linked to this project yet.</Text>}
       </> : <>
         {error ? <Text className="mb-3 text-sm text-rose-400">{error}</Text> : null}
         {projects.length ? projects.map(project => {
