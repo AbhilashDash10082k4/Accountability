@@ -13,7 +13,8 @@
     "web": "expo start --web",
     "lint": "expo lint",
     "check-types": "tsc --noEmit",
-    "check-types:focusos": "tsc --noEmit -p tsconfig.focusos.json"
+    "check-types:focusos": "tsc --noEmit -p tsconfig.focusos.json",
+    "test:focusos-policy": "tsx --test ../../packages/domain/app-blocking-policy.test.ts"
   },
   "dependencies": {
     "@expo/vector-icons": "^15.0.3",
