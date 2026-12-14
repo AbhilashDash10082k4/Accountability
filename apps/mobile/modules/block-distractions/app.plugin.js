@@ -58,7 +58,14 @@ const withAppBlocker = (config) => {
       });
     }
 
-    const hasBootReceiver = mainApplication.receiver.some(\n      (r) => r.$['android:name'] === 'expo.modules.blockdistractions.AppBlockBootReceiver'\n    );\n    if (!hasBootReceiver) {\n      mainApplication.receiver.push({ $: { 'android:name': 'expo.modules.blockdistractions.AppBlockBootReceiver', 'android:enabled': 'true', 'android:exported': 'false' }, 'intent-filter': [{ action: [{ $: { 'android:name': 'android.intent.action.BOOT_COMPLETED' } }] }] });\n    }\n\n    // Add Blocker Activity
+    const hasBootReceiver = mainApplication.receiver.some(
+      (r) => r.$['android:name'] === 'expo.modules.blockdistractions.AppBlockBootReceiver'
+    );
+    if (!hasBootReceiver) {
+      mainApplication.receiver.push({ $: { 'android:name': 'expo.modules.blockdistractions.AppBlockBootReceiver', 'android:enabled': 'true', 'android:exported': 'false' }, 'intent-filter': [{ action: [{ $: { 'android:name': 'android.intent.action.BOOT_COMPLETED' } }] }] });
+    }
+
+    // Add Blocker Activity
     if (!mainApplication.activity) {
       mainApplication.activity = [];
     }
@@ -85,7 +92,8 @@ const withAppBlocker = (config) => {
     
     const requiredPermissions = [
       'android.permission.SYSTEM_ALERT_WINDOW',
-      'android.permission.QUERY_ALL_PACKAGES',\n      'android.permission.RECEIVE_BOOT_COMPLETED'
+      'android.permission.QUERY_ALL_PACKAGES',
+      'android.permission.RECEIVE_BOOT_COMPLETED'
     ];
     
     requiredPermissions.forEach((perm) => {
