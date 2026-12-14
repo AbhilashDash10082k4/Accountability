@@ -25,16 +25,15 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNo
 import {
   Activity, ArrowLeft, ArrowUpRight, CalendarClock, CalendarDays, Check, CheckCircle2, ChevronDown, CircleDot, History,
   Clock3, Flag, FolderKanban, Goal, LayoutDashboard, ListTodo, LoaderCircle, Pause, Play,
-  Plus, RefreshCw, Settings2, Sparkles, Target, Trash2, X,
+  Plus, RefreshCw, Settings2, ShieldCheck, Sparkles, Target, Trash2, X,
 } from 'lucide-react';
 import { api } from './lib/api';
 import { formatDuration, formatMinutes, prettyDate, todayLocal } from './lib/format';
 import type { DashboardStats, GoalItem, PlanHorizon, ProjectItem, ScheduleSettings, TaskItem, TaskSession } from './types/domain';
 import CalendarView from './features/calendar/CalendarView';
 import HorizonPlanner from './features/planner/HorizonPlanner';
-import DueDateVisibility from './features/planner/DueDateVisibility';
 
-type Page = 'overview' | 'goals' | 'projects' | 'tasks' | 'planner' | 'calendar';
+type Page = 'overview' | 'goals' | 'projects' | 'tasks' | 'planner' | 'calendar' | 'app-blocking';
 type Notice = { kind: 'success' | 'error'; message: string } | null;
 
 const navigation: { id: Page; label: string; icon: typeof Activity }[] = [
@@ -44,6 +43,7 @@ const navigation: { id: Page; label: string; icon: typeof Activity }[] = [
   { id: 'tasks', label: 'Tasks', icon: ListTodo },
   { id: 'planner', label: 'Planner', icon: CalendarClock },
   { id: 'calendar', label: 'Calendar & analytics', icon: CalendarDays },
+  { id: 'app-blocking', label: 'App blocking', icon: ShieldCheck },
 ];
 
 const emptyStats: DashboardStats = {
@@ -121,14 +121,14 @@ function ProjectForm({ initial, goals, onSave, onCancel }: { initial: ProjectIte
   </form>;
 }
 
-function TaskForm({ initial, goals, projects, defaultProjectId, defaultGoalId, onSave, onCancel }: { initial: TaskItem | null; goals: GoalItem[]; projects: ProjectItem[]; defaultProjectId?: string | null; defaultGoalId?: string | null; onSave: (value: Parameters<typeof api.saveTask>[0]) => Promise<void>; onCancel: () => void }) {
+function TaskForm({ initial, goals, projects, defaultProjectId, onSave, onCancel }: { initial: TaskItem | null; goals: GoalItem[]; projects: ProjectItem[]; defaultProjectId?: string | null; onSave: (value: Parameters<typeof api.saveTask>[0]) => Promise<void>; onCancel: () => void }) {
   const [title, setTitle] = useState(initial?.title ?? '');
   const [description, setDescription] = useState(initial?.description ?? '');
   const [category, setCategory] = useState(initial?.category ?? 'General');
   const [priority, setPriority] = useState(initial?.priority ?? 'P2');
   const [estimated, setEstimated] = useState(initial?.estimated_minutes ?? 60);
   const [planned, setPlanned] = useState(initial ? initial.planned_minutes : 60);
-  const [goalId, setGoalId] = useState(initial?.goal_id ?? defaultGoalId ?? '');
+  const [goalId, setGoalId] = useState(initial?.goal_id ?? '');
   const [projectId, setProjectId] = useState(initial?.project_id ?? defaultProjectId ?? '');
   const [dueDate, setDueDate] = useState(initial?.due_date ?? '');
   const [criteria, setCriteria] = useState(initial?.completion_criteria ?? '');
@@ -166,9 +166,44 @@ function TaskCard({ task, onEdit, onStart, onComplete, onDelete, sessionActive }
   </article>;
 }
 
+function AppBlockingView({ tasks }: { tasks: TaskItem[] }) {
+  const [apps, setApps] = useState<string[]>(() => {
+    try { const saved = window.localStorage.getItem('focusos.app-blocking.apps'); return saved ? JSON.parse(saved) as string[] : []; }
+    catch { return []; }
+  });
+  const [draft, setDraft] = useState('');
+  const [savedAt, setSavedAt] = useState<string | null>(null);
+  const today = todayLocal();
+  const todaysTasks = tasks.filter((task) => task.scheduled_date === today);
+  const started = todaysTasks.some((task) => task.scheduled_start && task.scheduled_start <= new Date().toTimeString().slice(0,5));
+  const allComplete = todaysTasks.length > 0 && todaysTasks.every((task) => task.status === 'completed');
+  const status = apps.length === 0 ? 'not_configured' : allComplete ? 'released' : started ? 'active' : 'armed';
+  const save = (next: string[]) => {
+    const normalized = [...new Set(next.map((value) => value.trim()).filter(Boolean))].sort((a,b) => a.localeCompare(b));
+    setApps(normalized);
+    window.localStorage.setItem('focusos.app-blocking.apps', JSON.stringify(normalized));
+    setSavedAt(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+  };
+  return <div className="page-content">
+    <section className="panel">
+      <div className="panel-heading"><div><span className="eyebrow">FOCUS CONFIGURATION</span><h2>Apps to avoid during scheduled work</h2></div><ShieldCheck size={19} className="muted-icon" /></div>
+      <p className="muted-copy">Choose apps that should be treated as distractions while today's scheduled tasks are in progress. This desktop screen stores your selection and displays policy status only; it does not monitor processes or block application launches.</p>
+      <div className="form-row"><label>Application name or bundle identifier<input value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter' && draft.trim()) { event.preventDefault(); save([...apps, draft]); setDraft(''); } }} placeholder="e.g. Instagram, com.example.app" /></label><button className="button primary" disabled={!draft.trim()} onClick={() => { save([...apps, draft]); setDraft(''); }}><Plus size={14} />Add app</button></div>
+      <div className="chip-list">{apps.map((app) => <span className="filter-chip" key={app}>{app}<button className="icon-button tiny" aria-label={'Remove '+app} onClick={() => save(apps.filter((item) => item !== app))}><X size={12}/></button></span>)}</div>
+      {!apps.length && <div className="empty-state"><ShieldCheck size={22}/><strong>No apps selected</strong><p>Add the applications you want to classify as distractions.</p></div>}
+      <div className="modal-actions"><span className="muted-copy">{savedAt ? 'Saved locally at '+savedAt : 'Changes save automatically on this device.'}</span><button className="button secondary" onClick={() => save([])} disabled={!apps.length}>Clear selection</button></div>
+    </section>
+    <section className="panel">
+      <div className="panel-heading"><div><span className="eyebrow">TODAY · {today}</span><h2>Blocking policy status</h2></div><Pill tone={status === 'active' ? 'red' : status === 'released' ? 'green' : status === 'armed' ? 'amber' : 'muted'}>{status.replace('_',' ')}</Pill></div>
+      <div className="stat-grid"><StatCard label="SELECTED APPS" value={apps.length} hint="Saved on this desktop" icon={<ShieldCheck size={16}/>} /><StatCard label="TODAY'S TASKS" value={todaysTasks.length} hint="Scheduled for today" icon={<ListTodo size={16}/>} /><StatCard label="COMPLETED" value={todaysTasks.filter((task) => task.status === 'completed').length} hint="Manual task completion" icon={<CheckCircle2 size={16}/>} /></div>
+      <p className="muted-copy">{status === 'active' ? 'At least one scheduled task has reached its start time. The UI policy is active until every scheduled task today is marked completed.' : status === 'released' ? 'Every task scheduled for today is marked completed.' : status === 'armed' ? 'Your selection is saved. The policy will become active at the first scheduled task start time.' : 'Select at least one app to configure the daily policy.'}</p>
+      <div className="notice">Desktop enforcement is intentionally not implemented. This feature does not inspect running processes, terminate apps, or prevent launching them.</div>
+    </section>
+  </div>;
+}
+
 export default function App() {
   const [page, setPage] = useState<Page>('overview');
-  const [dashboardProjectId, setDashboardProjectId] = useState<string | null>(null);
   const [goals, setGoals] = useState<GoalItem[]>([]);
   const [projects, setProjects] = useState<ProjectItem[]>([]);
   const [tasks, setTasks] = useState<TaskItem[]>([]);
@@ -184,7 +219,6 @@ export default function App() {
   const [projectEditor, setProjectEditor] = useState<ProjectItem | null | undefined>(undefined);
   const [taskEditor, setTaskEditor] = useState<TaskItem | null | undefined>(undefined);
   const [taskDefaultProjectId, setTaskDefaultProjectId] = useState<string | null>(null);
-  const [taskDefaultGoalId, setTaskDefaultGoalId] = useState<string | null>(null);
   const [pendingPlannerAssignment, setPendingPlannerAssignment] = useState<{ horizon: PlanHorizon; period_start: string; period_end: string | null } | null>(null);
 
   const refreshData = useCallback(async () => {
@@ -218,7 +252,7 @@ export default function App() {
       try { await api.savePlannerEntry({ task_id: savedTask.id, horizon: pendingPlannerAssignment.horizon, period_start: pendingPlannerAssignment.period_start, period_end: pendingPlannerAssignment.period_end, note: null }); }
       catch (error) { setTaskEditor(savedTask); throw error; }
     }
-    setTaskEditor(undefined); setTaskDefaultProjectId(null); setTaskDefaultGoalId(null); setPendingPlannerAssignment(null);
+    setTaskEditor(undefined); setTaskDefaultProjectId(null); setPendingPlannerAssignment(null);
   }, pendingPlannerAssignment ? 'Task created and added to this plan.' : 'Task saved locally.');
   const startSession = async (taskId: string) => withFeedback(async () => { await api.startSession(taskId); }, 'Task session started.');
   const changeSession = async (action: 'pause' | 'resume' | 'finish' | 'cancel') => {
@@ -226,10 +260,9 @@ export default function App() {
     await withFeedback(async () => { await api.sessionAction(session.id, action); }, action === 'finish' ? 'Task session finished.' : action === 'pause' ? 'Session paused.' : action === 'resume' ? 'Session resumed.' : 'Session cancelled.');
   };
   const updateTaskStatus = async (task: TaskItem, status: string) => withFeedback(async () => { await api.setTaskStatus(task.id, status); }, status === 'completed' ? 'Task marked complete.' : 'Task status updated.');
-  const createTaskForProject = (projectId: string) => { setPendingPlannerAssignment(null); setTaskDefaultGoalId(null); setTaskDefaultProjectId(projectId); setTaskEditor(null); };
-  const createTaskForGoal = (goalId: string) => { setPendingPlannerAssignment(null); setTaskDefaultProjectId(null); setTaskDefaultGoalId(goalId); setTaskEditor(null); };
-  const openNewTask = () => { setTaskDefaultProjectId(null); setTaskDefaultGoalId(null); setPendingPlannerAssignment(null); setTaskEditor(null); };
-  const closeTaskEditor = () => { setTaskEditor(undefined); setTaskDefaultProjectId(null); setTaskDefaultGoalId(null); setPendingPlannerAssignment(null); };
+  const createTaskForProject = (projectId: string) => { setPendingPlannerAssignment(null); setTaskDefaultProjectId(projectId); setTaskEditor(null); };
+  const openNewTask = () => { setTaskDefaultProjectId(null); setPendingPlannerAssignment(null); setTaskEditor(null); };
+  const closeTaskEditor = () => { setTaskEditor(undefined); setTaskDefaultProjectId(null); setPendingPlannerAssignment(null); };
   const openNewTaskForPlan = (horizon: PlanHorizon, period: { start: string; end: string | null }) => {
     setTaskDefaultProjectId(null);
     setPendingPlannerAssignment({ horizon, period_start: period.start, period_end: period.end });
@@ -272,18 +305,19 @@ export default function App() {
         {notice && <div className={`notice ${notice.kind}`}><span>{notice.message}</span><button onClick={() => setNotice(null)} aria-label="Dismiss"><X size={14} /></button></div>}
 
         {page === 'overview' && <DashboardView stats={stats} goals={goals} tasks={tasks} recentSessions={recentSessions} todayPlannedMinutes={todayPlannedMinutes} session={session} sessionElapsed={sessionElapsed} onNavigate={setPage} onCreateTask={openNewTask} onStart={startSession} onPause={() => changeSession('pause')} onResume={() => changeSession('resume')} onFinish={() => changeSession('finish')} />}
-        {page === 'goals' && <GoalsView goals={goals} projects={projects} tasks={tasks} sessionActive={!!session} onOpenProject={(id) => { setDashboardProjectId(id); setPage('projects'); }} onCreate={() => setGoalEditor(null)} onEdit={setGoalEditor} onDelete={(id) => deleteEntity('goal', id)} onCreateTask={createTaskForGoal} onEditTask={setTaskEditor} onStart={startSession} onComplete={(task) => updateTaskStatus(task, 'completed')} onDeleteTask={(id) => deleteEntity('task', id)} />}
-        {page === 'projects' && <ProjectsView projects={projects} tasks={tasks} sessionActive={!!session} initialProjectId={dashboardProjectId} onCreate={() => setProjectEditor(null)} onEdit={setProjectEditor} onDelete={(id) => deleteEntity('project', id)} onCreateTask={createTaskForProject} onEditTask={setTaskEditor} onStart={startSession} onComplete={(task) => updateTaskStatus(task, 'completed')} />}
+        {page === 'goals' && <GoalsView goals={goals} onCreate={() => setGoalEditor(null)} onEdit={setGoalEditor} onDelete={(id) => deleteEntity('goal', id)} />}
+        {page === 'projects' && <ProjectsView projects={projects} tasks={tasks} sessionActive={!!session} onCreate={() => setProjectEditor(null)} onEdit={setProjectEditor} onDelete={(id) => deleteEntity('project', id)} onCreateTask={createTaskForProject} onEditTask={setTaskEditor} onStart={startSession} onComplete={(task) => updateTaskStatus(task, 'completed')} />}
         {page === 'tasks' && <TasksView tasks={tasks} goals={goals} projects={projects} sessionActive={!!session} onCreate={openNewTask} onEdit={setTaskEditor} onStart={startSession} onComplete={(task) => updateTaskStatus(task, 'completed')} onDelete={(id) => deleteEntity('task', id)} />}
-        {page === 'calendar' && <CalendarView tasks={tasks} projects={projects} onOpenTask={(id) => { const task = tasks.find((item) => item.id === id); if (task) setTaskEditor(task); }} />}
-        {page === 'planner' && <PlannerView settings={settings} tasks={tasks} projects={projects} onCreateTaskForPlan={openNewTaskForPlan} onSaveSettings={async (value) => withFeedback(async () => { await api.saveScheduleSettings(value); }, 'Planning preferences saved.')} onGenerate={async (day) => withFeedback(async () => { await api.generatePlan(day); }, 'Automatic plan generated.')} onEditTask={setTaskEditor} onCreateTask={openNewTask} />}
+        {page === 'calendar' && <CalendarView tasks={tasks} onOpenTask={(id) => { const task = tasks.find((item) => item.id === id); if (task) setTaskEditor(task); }} />}
+        {page === 'app-blocking' && <AppBlockingView tasks={tasks} />}
+        {page === 'planner' && <PlannerView settings={settings} tasks={tasks} onCreateTaskForPlan={openNewTaskForPlan} onSaveSettings={async (value) => withFeedback(async () => { await api.saveScheduleSettings(value); }, 'Planning preferences saved.')} onGenerate={async (day) => withFeedback(async () => { await api.generatePlan(day); }, 'Automatic plan generated.')} onEditTask={setTaskEditor} onCreateTask={openNewTask} />}
       </main>
 
       {session && <SessionDock session={session} elapsed={sessionElapsed} onPause={() => changeSession('pause')} onResume={() => changeSession('resume')} onFinish={() => changeSession('finish')} />}
 
       {goalEditor !== undefined && <Modal title={goalEditor ? 'Edit long-term goal' : 'Create a long-term goal'} subtitle="Define an outcome you want to move toward." onClose={() => setGoalEditor(undefined)}><GoalForm initial={goalEditor} onSave={handleGoalSave} onCancel={() => setGoalEditor(undefined)} /></Modal>}
       {projectEditor !== undefined && <Modal title={projectEditor ? 'Edit project' : 'Create a project'} subtitle="A project is a deliverable or workstream that supports an outcome." onClose={() => setProjectEditor(undefined)}><ProjectForm initial={projectEditor} goals={goals} onSave={handleProjectSave} onCancel={() => setProjectEditor(undefined)} /></Modal>}
-      {taskEditor !== undefined && <Modal title={taskEditor ? 'Edit task' : 'Create a task'} subtitle="Set an estimate, priority and optional place in your plan." onClose={closeTaskEditor}><TaskForm initial={taskEditor} goals={goals} projects={projects} defaultProjectId={taskDefaultProjectId} defaultGoalId={taskDefaultGoalId} onSave={handleTaskSave} onCancel={closeTaskEditor} /></Modal>}
+      {taskEditor !== undefined && <Modal title={taskEditor ? 'Edit task' : 'Create a task'} subtitle="Set an estimate, priority and optional place in your plan." onClose={closeTaskEditor}><TaskForm initial={taskEditor} goals={goals} projects={projects} defaultProjectId={taskDefaultProjectId} onSave={handleTaskSave} onCancel={closeTaskEditor} /></Modal>}
     </div>
   );
 }
@@ -320,169 +354,17 @@ function EmptyState({ title, text, action, onClick }: { title: string; text: str
   return <div className="empty-state"><div className="empty-symbol"><CircleDot size={20} /></div><strong>{title}</strong><p>{text}</p><button className="button secondary" onClick={onClick}><Plus size={14} />{action}</button></div>;
 }
 
-function GoalsView({ goals, projects, tasks, sessionActive, onOpenProject, onCreate, onEdit, onDelete, onCreateTask, onEditTask, onStart, onComplete, onDeleteTask }: {
-  goals: GoalItem[]; projects: ProjectItem[]; tasks: TaskItem[]; sessionActive: boolean; onOpenProject: (id: string) => void;
-  onCreate: () => void; onEdit: (goal: GoalItem) => void; onDelete: (id: string) => void;
-  onCreateTask: (goalId: string) => void; onEditTask: (task: TaskItem) => void;
-  onStart: (id: string) => void; onComplete: (task: TaskItem) => void; onDeleteTask: (id: string) => void;
-}) {
+function GoalsView({ goals, onCreate, onEdit, onDelete }: { goals: GoalItem[]; onCreate: () => void; onEdit: (goal: GoalItem) => void; onDelete: (id: string) => void }) {
   const [filter, setFilter] = useState('active');
-  const [selectedGoalId, setSelectedGoalId] = useState<string | null>(null);
-  const [taskFilter, setTaskFilter] = useState('open');
-  const [priorityFilter, setPriorityFilter] = useState('all');
-  const [categoryFilter, setCategoryFilter] = useState('all');
-  const [search, setSearch] = useState('');
-
-  useEffect(() => {
-    if (selectedGoalId && !goals.some((goal) => goal.id === selectedGoalId)) setSelectedGoalId(null);
-  }, [goals, selectedGoalId]);
-
-  const selectedGoal = goals.find((goal) => goal.id === selectedGoalId) ?? null;
-  const goalProjects = selectedGoal ? projects.filter((project) => project.goal_id === selectedGoal.id) : [];
-  const goalTasks = selectedGoal ? tasks.filter((task) => task.goal_id === selectedGoal.id) : [];
-
-  if (selectedGoal) {
-    const total = goalTasks.length;
-    const completed = goalTasks.filter((task) => task.status === 'completed').length;
-    const remaining = total - completed;
-    const overdue = goalTasks.filter((task) => task.status !== 'completed' && !!task.due_date && task.due_date < todayLocal()).length;
-    const toDo = goalTasks.filter((task) => task.status === 'todo').length;
-    const inProgress = goalTasks.filter((task) => task.status === 'in_progress').length;
-    const blocked = goalTasks.filter((task) => task.status === 'blocked').length;
-    const taskProgress = total ? Math.round((completed / total) * 100) : 0;
-    const progress = selectedGoal.progress_mode === 'manual' ? selectedGoal.progress_percent : taskProgress;
-    const remainingPercent = total ? Math.round((remaining / total) * 100) : 0;
-    const directTasks = goalTasks.filter((task) => !task.project_id).length;
-    const projectLinkedTasks = total - directTasks;
-    const plannedMinutes = goalTasks.reduce((sum, task) => sum + task.planned_minutes, 0);
-    const estimatedMinutes = goalTasks.reduce((sum, task) => sum + task.estimated_minutes, 0);
-    const categories = [...new Set(goalTasks.map((task) => task.category).filter(Boolean))].sort((a, b) => a.localeCompare(b));
-    const visibleTasks = goalTasks.filter((task) =>
-      (taskFilter === 'all' || (taskFilter === 'open' ? task.status !== 'completed' : task.status === taskFilter)) &&
-      (priorityFilter === 'all' || task.priority === priorityFilter) &&
-      (categoryFilter === 'all' || task.category === categoryFilter) &&
-      `${task.title} ${task.description ?? ''} ${task.completion_criteria ?? ''} ${task.category} ${task.project_title ?? ''}`.toLowerCase().includes(search.trim().toLowerCase())
-    );
-
-    return <div className="page-content goal-dashboard-page">
-      <div className="goal-detail-topbar">
-        <button className="goal-back-button" onClick={() => { setSelectedGoalId(null); setSearch(''); setTaskFilter('open'); setPriorityFilter('all'); setCategoryFilter('all'); }}><ArrowLeft size={14} />All goals</button>
-        <div className="card-actions">
-          <button className="button secondary compact" onClick={() => onEdit(selectedGoal)}><Settings2 size={14} />Edit goal</button>
-          <button className="icon-button small danger" onClick={() => onDelete(selectedGoal.id)} title="Delete goal"><Trash2 size={14} /></button>
-        </div>
-      </div>
-
-      <PageIntro eyebrow="LONG-TERM GOAL DASHBOARD" title={selectedGoal.title} subtitle={selectedGoal.description || 'Review the projects, tasks, workload and progress connected to this outcome.'} action="Add task" onAction={() => onCreateTask(selectedGoal.id)} />
-
-      <section className="goal-overview-panel">
-        <div className="goal-overview-top">
-          <div>
-            <Pill tone={selectedGoal.status === 'active' ? 'green' : selectedGoal.status === 'completed' ? 'blue' : 'muted'}>{selectedGoal.status}</Pill>
-            <div className="meta-row goal-overview-meta">
-              <span><Target size={12} />{selectedGoal.category}</span>
-              <span><CalendarClock size={12} />Target {prettyDate(selectedGoal.target_date)}</span>
-              <span><FolderKanban size={12} />{goalProjects.length} linked projects</span>
-              <span><ListTodo size={12} />{total} linked tasks</span>
-            </div>
-          </div>
-          <div className="goal-completion-value"><strong>{progress}%</strong><span>{selectedGoal.progress_mode === 'manual' ? 'manual progress' : 'task-based progress'}</span></div>
-        </div>
-        <div className="project-progress-labels"><span>Goal progress</span><strong>{selectedGoal.progress_mode === 'manual' ? 'Manually set' : `${remainingPercent}% task workload remaining`}</strong></div>
-        <ProgressBar value={progress} tone={progress === 100 ? 'green' : 'blue'} />
-        <div className="goal-effort-row">
-          <span><ListTodo size={13} /> Direct tasks <strong>{directTasks}</strong></span>
-          <span><FolderKanban size={13} /> Project-linked tasks <strong>{projectLinkedTasks}</strong></span>
-          <span><Clock3 size={13} /> Planned effort <strong>{formatMinutes(plannedMinutes)}</strong></span>
-          <span><Target size={13} /> Estimated effort <strong>{formatMinutes(estimatedMinutes)}</strong></span>
-        </div>
-      </section>
-
-      <div className="stat-grid goal-stat-grid">
-        <StatCard label="TOTAL TASKS" value={total} hint="Direct + project-linked" icon={<ListTodo size={15} />} />
-        <StatCard label="COMPLETED" value={completed} hint={`${taskProgress}% of linked tasks`} icon={<CheckCircle2 size={15} />} />
-        <StatCard label="REMAINING" value={remaining} hint={`${remainingPercent}% of linked tasks`} icon={<Activity size={15} />} />
-        <StatCard label="OVERDUE" value={overdue} hint="Unfinished tasks past due date" icon={<Flag size={15} />} />
-      </div>
-
-      <section className="goal-breakdown-panel">
-        <div className="project-breakdown-heading">
-          <div><span className="eyebrow">CURRENT WORKLOAD</span><h3>Task status breakdown</h3></div>
-          <span>{remaining} open tasks</span>
-        </div>
-        <div className="goal-status-breakdown">
-          <div><span className="status-dot todo" /><span>To do</span><strong>{toDo}</strong></div>
-          <div><span className="status-dot in-progress" /><span>In progress</span><strong>{inProgress}</strong></div>
-          <div><span className="status-dot blocked" /><span>Blocked</span><strong>{blocked}</strong></div>
-          <div><span className="status-dot completed" /><span>Completed</span><strong>{completed}</strong></div>
-        </div>
-      </section>
-
-      <section className="goal-projects-panel">
-        <div className="project-breakdown-heading">
-          <div><span className="eyebrow">WORKSTREAMS</span><h3>Related projects</h3><p>Projects explicitly connected to this long-term goal.</p></div>
-          <span>{goalProjects.length} {goalProjects.length === 1 ? 'project' : 'projects'}</span>
-        </div>
-        {goalProjects.length ? <div className="goal-project-list">{goalProjects.map((project) => {
-          const projectTasks = goalTasks.filter((task) => task.project_id === project.id);
-          const projectTotal = projectTasks.length;
-          const projectCompleted = projectTasks.filter((task) => task.status === 'completed').length;
-          const projectProgress = projectTotal ? Math.round((projectCompleted / projectTotal) * 100) : 0;
-          return <button type="button" className="goal-project-card goal-project-card-link" key={project.id} onClick={() => onOpenProject(project.id)}>
-            <div className="goal-project-card-top"><div><h4>{project.name}</h4><p>{project.description || 'No project description.'}</p></div><Pill tone={project.status === 'active' ? 'green' : project.status === 'completed' ? 'blue' : 'muted'}>{project.status}</Pill></div>
-            <div className="goal-project-meta"><span>{projectCompleted}/{projectTotal} linked tasks complete</span><span><CalendarClock size={12} />{prettyDate(project.target_date)}</span></div>
-            <div className="project-progress-labels"><span>{projectProgress}% complete</span><strong>{projectTotal - projectCompleted} remaining</strong></div>
-            <ProgressBar value={projectProgress} tone={projectProgress === 100 ? 'green' : 'blue'} />
-          </button>;
-        })}</div> : <div className="goal-project-empty">No projects are linked to this goal yet. Tasks can still be assigned directly to the goal.</div>}
-      </section>
-
-      <section className="goal-task-analyzer">
-        <div className="project-breakdown-heading">
-          <div><span className="eyebrow">TASK ANALYZER</span><h3>All goal tasks</h3><p>Tasks linked directly to this goal or through one of its connected projects.</p></div>
-          <span>{visibleTasks.length} of {total} shown</span>
-        </div>
-        <div className="task-toolbar goal-task-toolbar">
-          <input className="search-input" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search goal tasks…" />
-          <select className="project-filter" aria-label="Filter by priority" value={priorityFilter} onChange={(event) => setPriorityFilter(event.target.value)}><option value="all">All priorities</option><option value="P0">P0 · Critical</option><option value="P1">P1 · High</option><option value="P2">P2 · Normal</option><option value="P3">P3 · Low</option></select>
-          <select className="project-filter" aria-label="Filter by category" value={categoryFilter} onChange={(event) => setCategoryFilter(event.target.value)}><option value="all">All categories</option>{categories.map((category) => <option key={category} value={category}>{category}</option>)}</select>
-          <div className="segmented">{[['open','Open'],['completed','Completed'],['all','All']].map(([key,label]) => <button key={key} className={taskFilter === key ? 'selected' : ''} onClick={() => setTaskFilter(key)}>{label}</button>)}</div>
-        </div>
-        {visibleTasks.length ? <div className="task-list goal-detail-task-list">{visibleTasks.map((task) => <TaskCard key={task.id} task={task} onEdit={() => onEditTask(task)} onStart={() => onStart(task.id)} onComplete={() => onComplete(task)} onDelete={() => onDeleteTask(task.id)} sessionActive={sessionActive} />)}</div> : <EmptyState title="No matching goal tasks" text="Change the filters or add the next task to this goal." action="Add task" onClick={() => onCreateTask(selectedGoal.id)} />}
-      </section>
-    </div>;
-  }
-
   const filtered = goals.filter((goal) => filter === 'all' || goal.status === filter);
-  return <div className="page-content">
-    <PageIntro eyebrow="LONG-TERM DIRECTION" title="Build toward outcomes, not just busy days." subtitle="Track any meaningful outcome—career moves, a target role, projects, learning, freelance work or personal milestones." action="New goal" onAction={onCreate} />
+  return <div className="page-content"><PageIntro eyebrow="LONG-TERM DIRECTION" title="Build toward outcomes, not just busy days." subtitle="Track any meaningful outcome—career moves, a target role, projects, learning, freelance work or personal milestones." action="New goal" onAction={onCreate} />
     <div className="filter-row"><div className="segmented">{['active', 'paused', 'completed', 'all'].map((value) => <button key={value} className={filter === value ? 'selected' : ''} onClick={() => setFilter(value)}>{value[0].toUpperCase() + value.slice(1)}</button>)}</div><span className="subtle-count">{filtered.length} {filtered.length === 1 ? 'goal' : 'goals'}</span></div>
-    {filtered.length ? <div className="goal-grid">{filtered.map((goal) => {
-      const linkedTasks = tasks.filter((task) => task.goal_id === goal.id);
-      const total = linkedTasks.length;
-      const completed = linkedTasks.filter((task) => task.status === 'completed').length;
-      const progress = goal.progress_mode === 'manual' ? goal.progress_percent : total ? Math.round((completed / total) * 100) : 0;
-      const remaining = total - completed;
-      return <article className="goal-card" key={goal.id}>
-        <div className="goal-card-top"><Pill tone={goal.status === 'active' ? 'green' : goal.status === 'completed' ? 'blue' : 'muted'}>{goal.status}</Pill>
-          <div className="card-actions">
-            <button className="icon-button small" onClick={() => onCreateTask(goal.id)} title="Add task to goal"><Plus size={14} /></button>
-            <button className="icon-button small" onClick={() => onEdit(goal)} title="Edit goal"><Settings2 size={14} /></button>
-            <button className="icon-button small danger" onClick={() => onDelete(goal.id)} title="Delete goal"><Trash2 size={14} /></button>
-          </div>
-        </div>
-        <span className="category-label">{goal.category}</span><h3>{goal.title}</h3><p>{goal.description || 'No description added yet.'}</p>
-        <div className="goal-progress-row"><strong>{progress}%</strong><span>{goal.progress_mode === 'tasks' ? `${completed} of ${total} tasks complete` : `Manual progress · ${completed}/${total} tasks also tracked`}</span></div>
-        <ProgressBar value={progress} tone="green" />
-        <div className="goal-card-footer"><span><CalendarClock size={12} />{prettyDate(goal.target_date)}</span><span>{remaining} tasks remaining</span></div>
-        <button className="goal-open-button" onClick={() => { setSelectedGoalId(goal.id); setTaskFilter('open'); setPriorityFilter('all'); setCategoryFilter('all'); setSearch(''); }}>Open goal dashboard <ArrowUpRight size={13} /></button>
-      </article>;
-    })}</div> : <EmptyState title="No goals in this view" text="Add an outcome and connect projects or tasks to it." action="Create a goal" onClick={onCreate} />}
+    {filtered.length ? <div className="goal-grid">{filtered.map((goal) => <article className="goal-card" key={goal.id}><div className="goal-card-top"><Pill tone={goal.status === 'active' ? 'green' : goal.status === 'completed' ? 'blue' : 'muted'}>{goal.status}</Pill><div className="card-actions"><button className="icon-button small" onClick={() => onEdit(goal)} title="Edit goal"><Settings2 size={14} /></button><button className="icon-button small danger" onClick={() => onDelete(goal.id)} title="Delete goal"><Trash2 size={14} /></button></div></div><span className="category-label">{goal.category}</span><h3>{goal.title}</h3><p>{goal.description || 'No description added yet.'}</p><div className="goal-progress-row"><strong>{goal.progress_percent}%</strong><span>{goal.progress_mode === 'tasks' ? `${goal.completed_tasks} of ${goal.total_tasks} tasks complete` : 'Manual progress'}</span></div><ProgressBar value={goal.progress_percent} tone="green" /><div className="goal-card-footer"><span><CalendarClock size={12} />{prettyDate(goal.target_date)}</span><span>{goal.progress_mode === 'tasks' ? 'Task-based' : 'Manual'}</span></div></article>)}</div> : <EmptyState title="No goals in this view" text="Add an outcome and connect projects or tasks to it." action="Create a goal" onClick={onCreate} />}
   </div>;
 }
 
-function ProjectsView({ projects, tasks, sessionActive, initialProjectId, onCreate, onEdit, onDelete, onCreateTask, onEditTask, onStart, onComplete }: { projects: ProjectItem[]; tasks: TaskItem[]; sessionActive: boolean; initialProjectId?: string | null; onCreate: () => void; onEdit: (project: ProjectItem) => void; onDelete: (id: string) => void; onCreateTask: (projectId: string) => void; onEditTask: (task: TaskItem) => void; onStart: (id: string) => void; onComplete: (task: TaskItem) => void }) {
-  const [selectedProjectId, setSelectedProjectId] = useState<string | null>(initialProjectId ?? null);
+function ProjectsView({ projects, tasks, sessionActive, onCreate, onEdit, onDelete, onCreateTask, onEditTask, onStart, onComplete }: { projects: ProjectItem[]; tasks: TaskItem[]; sessionActive: boolean; onCreate: () => void; onEdit: (project: ProjectItem) => void; onDelete: (id: string) => void; onCreateTask: (projectId: string) => void; onEditTask: (task: TaskItem) => void; onStart: (id: string) => void; onComplete: (task: TaskItem) => void }) {
+  const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
   const [taskFilter, setTaskFilter] = useState('open');
   const [priorityFilter, setPriorityFilter] = useState('all');
   const [categoryFilter, setCategoryFilter] = useState('all');
@@ -623,40 +505,23 @@ function TasksView({ tasks, goals, projects, sessionActive, onCreate, onEdit, on
   </div>;
 }
 
-function PlannerView({ settings, tasks, projects, onCreateTaskForPlan, onSaveSettings, onGenerate, onEditTask, onCreateTask }: { settings: ScheduleSettings; tasks: TaskItem[]; projects: ProjectItem[]; onCreateTaskForPlan: (horizon: PlanHorizon, period: { start: string; end: string | null }) => void; onSaveSettings: (settings: ScheduleSettings) => Promise<void>; onGenerate: (day: string) => Promise<void>; onEditTask: (task: TaskItem) => void; onCreateTask: () => void }) {
+function PlannerView({ settings, tasks, onCreateTaskForPlan, onSaveSettings, onGenerate, onEditTask, onCreateTask }: { settings: ScheduleSettings; tasks: TaskItem[]; onCreateTaskForPlan: (horizon: PlanHorizon, period: { start: string; end: string | null }) => void; onSaveSettings: (settings: ScheduleSettings) => Promise<void>; onGenerate: (day: string) => Promise<void>; onEditTask: (task: TaskItem) => void; onCreateTask: () => void }) {
   const [draft, setDraft] = useState(settings);
   const [day, setDay] = useState(todayLocal());
   const [horizon, setHorizon] = useState<'day' | PlanHorizon>('day');
   useEffect(() => setDraft(settings), [settings]);
-  // Match the mobile carry-forward contract: when viewing today or a future day,
-  // include every unfinished task scheduled before that day. Historical day views
-  // must not show carry-forward items. Keep the original scheduled_date intact.
-  const carriedForward = tasks
-    .filter((task) => day >= todayLocal() && !!task.scheduled_date && task.scheduled_date < day && task.status !== 'completed')
-    .sort((a, b) => (a.scheduled_date ?? '').localeCompare(b.scheduled_date ?? '') ||
-      (a.scheduled_start ?? '').localeCompare(b.scheduled_start ?? '') ||
-      a.created_at.localeCompare(b.created_at));
   const scheduled = tasks.filter((task) => task.scheduled_date === day).sort((a,b) => (a.scheduled_start ?? '').localeCompare(b.scheduled_start ?? ''));
-  const planned = [...carriedForward, ...scheduled].reduce((sum, task) => sum + task.planned_minutes, 0);
+  const planned = scheduled.reduce((sum, task) => sum + task.planned_minutes, 0);
   const handleSubmit = async (event: FormEvent) => { event.preventDefault(); await onSaveSettings(draft); };
   return <div className="page-content"><PageIntro eyebrow="PLANNING HORIZONS" title="Plan from today to long-term outcomes." subtitle="Daily time blocks handle execution; weekly, monthly, yearly and long-term lists organize the work across larger horizons." action="Add task" onAction={onCreateTask} />
     <div className="horizon-tabs">{([{id:'day',label:'Daily'},{id:'week',label:'Weekly'},{id:'month',label:'Monthly'},{id:'year',label:'Yearly'},{id:'long_term',label:'Long-term'}] as const).map((item) => <button key={item.id} className={horizon === item.id ? 'selected' : ''} onClick={() => setHorizon(item.id)}>{item.label}</button>)}</div>
-    {horizon !== 'day' ? <HorizonPlanner horizon={horizon} tasks={tasks} projects={projects} onEditTask={onEditTask} onCreateTask={onCreateTaskForPlan} /> : <><div className="planner-layout"><section className="panel planner-settings"><div className="panel-heading"><div><span className="eyebrow">PLANNING PREFERENCES</span><h2>Scheduling mode</h2></div><Settings2 size={17} className="muted-icon" /></div>
+    {horizon !== 'day' ? <HorizonPlanner horizon={horizon} tasks={tasks} onEditTask={onEditTask} onCreateTask={onCreateTaskForPlan} /> : <><div className="planner-layout"><section className="panel planner-settings"><div className="panel-heading"><div><span className="eyebrow">PLANNING PREFERENCES</span><h2>Scheduling mode</h2></div><Settings2 size={17} className="muted-icon" /></div>
       <div className="mode-cards"><button className={`mode-card ${draft.mode === 'manual' ? 'chosen' : ''}`} onClick={() => setDraft({ ...draft, mode: 'manual' })}><div className="mode-icon"><Clock3 size={18} /></div><strong>Manual</strong><span>You set the duration and optional time block for each task.</span>{draft.mode === 'manual' && <CheckCircle2 size={16} className="mode-check" />}</button><button className={`mode-card ${draft.mode === 'automatic' ? 'chosen' : ''}`} onClick={() => setDraft({ ...draft, mode: 'automatic' })}><div className="mode-icon"><Sparkles size={18} /></div><strong>Automatic</strong><span>Allocate tasks by priority, due date and available time.</span>{draft.mode === 'automatic' && <CheckCircle2 size={16} className="mode-check" />}</button></div>
       <form className="form-stack settings-form" onSubmit={handleSubmit}><div className="form-row"><label>Day starts<input type="time" value={draft.day_start} onChange={(event) => setDraft({ ...draft, day_start: event.target.value })} /></label><label>Day ends<input type="time" value={draft.day_end} onChange={(event) => setDraft({ ...draft, day_end: event.target.value })} /></label></div><div className="form-row"><label>Daily planned target (minutes)<input type="number" min="30" max="1440" value={draft.daily_target_minutes} onChange={(event) => setDraft({ ...draft, daily_target_minutes: Number(event.target.value) })} /></label><label>Break between tasks (minutes)<input type="number" min="0" max="60" value={draft.break_minutes} onChange={(event) => setDraft({ ...draft, break_minutes: Number(event.target.value) })} /></label></div><button className="button primary" type="submit"><Check size={14} />Save preferences</button></form>
     </section>
-    <section className="panel plan-preview"><div className="panel-heading"><div><span className="eyebrow">DAY PLAN</span><h2>Scheduled tasks</h2></div><input className="date-compact" type="date" value={day} onChange={(event) => setDay(event.target.value)} /></div><div className="plan-summary"><div><span>Planned duration</span><strong>{formatMinutes(planned)}</strong></div><div><span>Tasks in plan</span><strong>{scheduled.length + carriedForward.length}</strong></div></div>{draft.mode === 'automatic' ? <button className="button primary full" onClick={() => onGenerate(day)}><Sparkles size={14} />Generate automatic plan</button> : <div className="inline-hint"><Clock3 size={15} /> Manual mode: edit a task to add its own date, start time and planned duration.</div>}
-      {carriedForward.length > 0 && <div className="schedule-list carried-forward-list">
-        <div className="eyebrow">CARRIED FORWARD · HIGH PRIORITY</div>
-        {carriedForward.map((task) => <button className="schedule-row carried-forward-row" key={task.id} onClick={() => onEditTask(task)}>
-          <div className="schedule-time">Overdue<small>{prettyDate(task.scheduled_date)}</small></div>
-          <div className="schedule-task"><strong>{task.title}</strong><span>{task.category} · P0 · carried forward</span></div>
-          <Pill tone="amber">High priority</Pill><ChevronDown size={14} />
-        </button>)}
-      </div>}
-      {scheduled.length ? <div className="schedule-list">{scheduled.map((task) => <button className="schedule-row" key={task.id} onClick={() => onEditTask(task)}><div className="schedule-time">{task.scheduled_start || 'Flexible'}<small>{task.scheduled_end || formatMinutes(task.planned_minutes)}</small></div><div className="schedule-task"><strong>{task.title}</strong><span>{task.category} · {task.priority}</span></div>{task.is_locked && <Pill tone="blue">Locked</Pill>}<ChevronDown size={14} /></button>)}</div> : carriedForward.length === 0 ? <EmptyState title="Nothing scheduled for this day" text="Add a task with a manual time block or generate a plan from your open tasks." action="Create a task" onClick={onCreateTask} /> : null}
+    <section className="panel plan-preview"><div className="panel-heading"><div><span className="eyebrow">DAY PLAN</span><h2>Scheduled tasks</h2></div><input className="date-compact" type="date" value={day} onChange={(event) => setDay(event.target.value)} /></div><div className="plan-summary"><div><span>Planned duration</span><strong>{formatMinutes(planned)}</strong></div><div><span>Tasks in plan</span><strong>{scheduled.length}</strong></div></div>{draft.mode === 'automatic' ? <button className="button primary full" onClick={() => onGenerate(day)}><Sparkles size={14} />Generate automatic plan</button> : <div className="inline-hint"><Clock3 size={15} /> Manual mode: edit a task to add its own date, start time and planned duration.</div>}
+      {scheduled.length ? <div className="schedule-list">{scheduled.map((task) => <button className="schedule-row" key={task.id} onClick={() => onEditTask(task)}><div className="schedule-time">{task.scheduled_start || 'Flexible'}<small>{task.scheduled_end || formatMinutes(task.planned_minutes)}</small></div><div className="schedule-task"><strong>{task.title}</strong><span>{task.category} · {task.priority}</span></div>{task.is_locked && <Pill tone="blue">Locked</Pill>}<ChevronDown size={14} /></button>)}</div> : <EmptyState title="Nothing scheduled for this day" text="Add a task with a manual time block or generate a plan from your open tasks." action="Create a task" onClick={onCreateTask} />}
     </section></div>
-    <DueDateVisibility tasks={tasks} projects={projects} periodStart={day} periodEnd={day} excludeTaskIds={scheduled.map((task) => task.id)} onEditTask={onEditTask} />
     <div className="planner-footnote"><Flag size={14} /> Automatic scheduling is deterministic: P0 → P1 → P2 → P3, then earliest due date, then creation order. Locked blocks are reserved first. It does not use an LLM.</div>
     </>}
   </div>;
