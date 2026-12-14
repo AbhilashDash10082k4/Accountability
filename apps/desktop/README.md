@@ -92,9 +92,9 @@ Official references:
 Open PowerShell:
 
 ```powershell
-git clone https://github.com/AbhilashDash10082k4/desktop-productivity.git
-cd desktop-productivity
-npm install
+git clone https://github.com/AbhilashDash10082k4/Accountability.git
+cd Accountability
+pnpm install
 ```
 
 ### Run in development (recommended)
@@ -102,7 +102,7 @@ npm install
 Use either PowerShell or CMD:
 
 ```powershell
-npm run tauri:dev:windows
+pnpm --filter focusos-desktop tauri:dev:windows
 ```
 
 The Windows launcher automatically discovers the installed Visual Studio Build Tools, MSVC x64 compiler and Windows SDK. It configures `PATH`, `INCLUDE`, `LIB` and the compiler environment for the Tauri/Rust child processes, then starts the app.
@@ -116,7 +116,7 @@ Vite serves the React frontend and Tauri launches the native Windows desktop win
 Use:
 
 ```powershell
-npm run tauri:build:windows
+pnpm --filter focusos-desktop tauri:build:windows
 ```
 
 The same command works from CMD.
@@ -124,7 +124,7 @@ The same command works from CMD.
 The configured NSIS installer is generated under:
 
 ```text
-src-tauri/target/release/bundle/nsis/
+apps/desktop/src-tauri/target/release/bundle/nsis/
 ```
 
 ### Install the built application
@@ -138,8 +138,8 @@ There is not yet a published release installer; build it from this source checko
 ### Frontend checks
 
 ```powershell
-npm run typecheck
-npm run build
+pnpm --filter focusos-desktop check-types
+pnpm --filter focusos-desktop build
 ```
 
 ### Rust checks
