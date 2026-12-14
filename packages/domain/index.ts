@@ -1,3 +1,3 @@
-export * from "./progress.js";
-export * from "./task-state.js";
-export * from "./app-blocking-policy.js";
+export * from "./progress";
+export * from "./task-state";
+export * from "./app-blocking-policy";
