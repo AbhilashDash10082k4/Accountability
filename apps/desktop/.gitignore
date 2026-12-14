@@ -1,4 +1,4 @@
-# Purpose: excludes generated dependencies, build output, local environment files and machine-specific artifacts. Connected files: package.json/npm scripts and src-tauri/Cargo.toml/Tauri builds generate these paths.
+# Generated dependencies and build output
 node_modules/
 dist/
 .vite/
