@@ -4,16 +4,16 @@
   "version": "0.1.0",
   "identifier": "com.accountability.focusos",
   "build": {
-    "beforeDevCommand": "npm run dev",
+    "beforeDevCommand": "pnpm run dev",
     "devUrl": "http://127.0.0.1:1420",
-    "beforeBuildCommand": "npm run build",
+    "beforeBuildCommand": "pnpm run build",
     "frontendDist": "../dist"
   },
   "app": {
     "windows": [
       {
         "label": "main",
-        "title": "FocusOS \u2014 Productivity Workspace",
+        "title": "FocusOS — Productivity Workspace",
         "width": 1360,
         "height": 900,
         "minWidth": 1060,
