@@ -12,7 +12,8 @@
     "tauri:dev:windows": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/tauri-windows.ps1 dev",
     "tauri:build:windows": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/tauri-windows.ps1 build",
     "tauri:check:windows": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/tauri-windows.ps1 check",
-    "tauri:test:windows": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/tauri-windows.ps1 test"
+    "tauri:test:windows": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/tauri-windows.ps1 test",
+    "check-types": "npm run typecheck"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.0.0",
