@@ -72,7 +72,8 @@
     "@repo/scheduling": "workspace:*",
     "expo-sqlite": "~16.0.10",
     "zustand": "^5.0.8",
-    "expo-modules-core": "3.0.30"
+    "expo-modules-core": "3.0.30",
+    "react-native-css-interop": "0.2.2"
   },
   "devDependencies": {
     "@expo/config-plugins": "^57.0.6",
