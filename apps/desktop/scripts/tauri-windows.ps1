@@ -109,13 +109,13 @@ try {
     switch ($Mode) {
         "dev" {
             $TauriCli = Join-Path $ProjectRoot "node_modules\.bin\tauri.cmd"
-            if (!(Test-Path -LiteralPath $TauriCli)) { throw "Tauri CLI was not found. Run 'npm install' first." }
+            if (!(Test-Path -LiteralPath $TauriCli)) { throw "Tauri CLI was not found. Run 'pnpm install' from the Accountability repository root first." }
             & $TauriCli dev
             $ExitCode = $LASTEXITCODE
         }
         "build" {
             $TauriCli = Join-Path $ProjectRoot "node_modules\.bin\tauri.cmd"
-            if (!(Test-Path -LiteralPath $TauriCli)) { throw "Tauri CLI was not found. Run 'npm install' first." }
+            if (!(Test-Path -LiteralPath $TauriCli)) { throw "Tauri CLI was not found. Run 'pnpm install' from the Accountability repository root first." }
             & $TauriCli build
             $ExitCode = $LASTEXITCODE
         }
