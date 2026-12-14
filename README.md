@@ -1,159 +1,90 @@
-# Turborepo starter
+# Accountability / FocusOS
 
-This Turborepo starter is maintained by the Turborepo core team.
+A single pnpm monorepo containing the Accountability Android app, the FocusOS Windows desktop app, and shared TypeScript packages.
 
-## Using this example
+## Repository layout
 
-Run the following command:
-
-```sh
-npx create-turbo@latest
+```text
+apps/
+  mobile/       Expo + React Native Android app (Kotlin app-blocking module)
+  desktop/      Tauri 2 + React + TypeScript + Rust + SQLite desktop app
+packages/       Shared types, domain rules, scheduling, repository contracts and API client
 ```
 
-## What's inside?
+## Requirements
 
-This Turborepo includes the following packages/apps:
+- Node.js 22 LTS (Node 18+ is declared by the root package; Node 22 is used in CI).
+- pnpm 11.10.0.
+- Android development: Android Studio/SDK and a configured emulator or device.
+- Windows desktop native build: Windows 10/11, Rust stable MSVC, Visual Studio C++ Build Tools, Windows SDK and WebView2.
 
-### Apps and Packages
+## Install once, from the repository root
 
-- `docs`: a [Next.js](https://nextjs.org/) app
-- `web`: another [Next.js](https://nextjs.org/) app
-- `@repo/ui`: a stub React component library shared by both `web` and `docs` applications
-- `@repo/eslint-config`: `eslint` configurations (includes `eslint-config-next` and `eslint-config-prettier`)
-- `@repo/typescript-config`: `tsconfig.json`s used throughout the monorepo
-
-Each package/app is 100% [TypeScript](https://www.typescriptlang.org/).
-
-### Utilities
-
-This Turborepo has some additional tools already setup for you:
-
-- [TypeScript](https://www.typescriptlang.org/) for static type checking
-- [ESLint](https://eslint.org/) for code linting
-- [Prettier](https://prettier.io) for code formatting
-
-### Build
-
-To build all apps and packages, run the following command:
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended):
-
-```sh
-cd my-turborepo
-turbo build
+```powershell
+pnpm install
 ```
 
-Without global `turbo`, use your package manager:
+Both apps are workspace members. Do not clone or install the old `desktop-productivity` repository separately.
 
-```sh
-cd my-turborepo
-npx turbo build
-bun dlx turbo build
-bun exec turbo build
+## Android app
+
+From the repository root:
+
+```powershell
+pnpm --filter accountability check-types:focusos
+pnpm --filter accountability start
 ```
 
-You can build a specific package by using a [filter](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters):
+For a native Android run (requires Android SDK/device):
 
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed:
-
-```sh
-turbo build --filter=docs
+```powershell
+pnpm --filter accountability android
 ```
 
-Without global `turbo`:
+The Android app-blocking module is native Android code. Expo config/prebuild must load successfully before building the native app.
 
-```sh
-npx turbo build --filter=docs
-bun exec turbo build --filter=docs
-bun exec turbo build --filter=docs
+## Windows desktop app
+
+Typecheck and build the React frontend (can run on Windows, macOS or Linux):
+
+```powershell
+pnpm --filter focusos-desktop check-types
+pnpm --filter focusos-desktop build
 ```
 
-### Develop
+Run the native Windows desktop app:
 
-To develop all apps and packages, run the following command:
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended):
-
-```sh
-cd my-turborepo
-turbo dev
+```powershell
+pnpm --filter focusos-desktop tauri:dev:windows
 ```
 
-Without global `turbo`, use your package manager:
+Build the Windows NSIS installer:
 
-```sh
-cd my-turborepo
-npx turbo dev
-bun exec turbo dev
-bun exec turbo dev
+```powershell
+pnpm --filter focusos-desktop tauri:build:windows
 ```
 
-You can develop a specific package by using a [filter](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters):
+The installer is generated under `apps/desktop/src-tauri/target/release/bundle/nsis/`.
 
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed:
+The desktop Tauri/Rust backend and its SQLite database remain separate from the mobile app's SQLite database at this stage. Putting both apps in one repository does not automatically synchronize user data; shared sync requires a separately designed backend contract and migration.
 
-```sh
-turbo dev --filter=web
+## Workspace checks
+
+```powershell
+pnpm --filter @repo/types check-types
+pnpm --filter @repo/validation check-types
+pnpm --filter @repo/domain check-types
+pnpm --filter @repo/scheduling check-types
+pnpm --filter @repo/repository-contracts check-types
+pnpm --filter @repo/api-client check-types
+pnpm --filter @repo/backend exec tsc --noEmit
+pnpm --filter accountability check-types:focusos
+pnpm --filter focusos-desktop check-types
+pnpm --filter focusos-desktop build
 ```
 
-Without global `turbo`:
+GitHub Actions runs shared-package checks, mobile FocusOS typechecking, and desktop frontend typecheck/build on pushes to the active feature branch and pull requests to `main`.
 
-```sh
-npx turbo dev --filter=web
-bun exec turbo dev --filter=web
-bun exec turbo dev --filter=web
-```
+## Branching
 
-### Remote Caching
-
-> [!TIP]
-> Vercel Remote Cache is free for all plans. Get started today at [vercel.com](https://vercel.com/signup?utm_source=remote-cache-sdk&utm_campaign=free_remote_cache).
-
-Turborepo can use a technique known as [Remote Caching](https://turborepo.dev/docs/core-concepts/remote-caching) to share cache artifacts across machines, enabling you to share build caches with your team and CI/CD pipelines.
-
-By default, Turborepo will cache locally. To enable Remote Caching you will need an account with Vercel. If you don't have an account you can [create one](https://vercel.com/signup?utm_source=turborepo-examples), then enter the following commands:
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended):
-
-```sh
-cd my-turborepo
-turbo login
-```
-
-Without global `turbo`, use your package manager:
-
-```sh
-cd my-turborepo
-npx turbo login
-bun exec turbo login
-bun exec turbo login
-```
-
-This will authenticate the Turborepo CLI with your [Vercel account](https://vercel.com/docs/concepts/personal-accounts/overview).
-
-Next, you can link your Turborepo to your Remote Cache by running the following command from the root of your Turborepo:
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed:
-
-```sh
-turbo link
-```
-
-Without global `turbo`:
-
-```sh
-npx turbo link
-bun exec turbo link
-bun exec turbo link
-```
-
-## Useful Links
-
-Learn more about the power of Turborepo:
-
-- [Tasks](https://turborepo.dev/docs/crafting-your-repository/running-tasks)
-- [Caching](https://turborepo.dev/docs/crafting-your-repository/caching)
-- [Remote Caching](https://turborepo.dev/docs/core-concepts/remote-caching)
-- [Filtering](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters)
-- [Configuration Options](https://turborepo.dev/docs/reference/configuration)
-- [CLI Usage](https://turborepo.dev/docs/reference/command-line-reference)
+Work is currently on `feat/focusos-sqlite-mobile-ui`. Keep changes on this branch until local verification is complete; do not merge into `main` prematurely.
