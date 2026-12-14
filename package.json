@@ -9,7 +9,7 @@
     "lint": "turbo run lint",
     "format": "prettier --write \"**/*.{ts,tsx,md}\"",
     "check-types": "turbo run check-types",
-    "dev:mobile": "pnpm --filter accountability exec expo start",
+    "dev:mobile": "pnpm --filter accountability start",
     "dev:desktop": "pnpm --filter focusos-desktop dev",
     "build:desktop": "pnpm --filter focusos-desktop build",
     "check-types:desktop": "pnpm --filter focusos-desktop check-types",
