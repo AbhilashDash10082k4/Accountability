@@ -33,3 +33,8 @@ jobs:
           pnpm --filter @repo/backend exec tsc --noEmit
       - name: Typecheck mobile integration
         run: pnpm --filter accountability check-types:focusos
+
+      - name: Typecheck desktop app
+        run: pnpm --filter focusos-desktop check-types
+      - name: Build desktop frontend
+        run: pnpm --filter focusos-desktop build
