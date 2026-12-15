@@ -112,3 +112,146 @@ For future development errors in this repository, record the error, diagnosis, a
 - **Verification limitation:** The successful workflow verified the bundle, imported the commits, and pushed them. It did **not** run the application's full frontend build, Rust test suite, or an interactive desktop runtime smoke test. Those checks must be run separately before treating the features as fully tested.
 - **Status:** Resolved — the three requested changes are on GitHub `main`; the original local commit SHAs were replaced for the two feature commits because they were replayed on the newer remote base.
 - **Prevention / lesson:** Before importing local commits, compare the local base with the live remote `main`. Prefer transferring the actual Git bundle or patch as a file, verify its checksum before applying it, replay commits on a fresh copy of the latest remote branch, preserve remote-only fixes, avoid force pushes, and avoid early-exit commands in pipelines guarded by `pipefail`. Verify the final remote ref and file presence, then run build/tests as a separate validation step.
+
+---
+
+## Additional incidents in the Accountability monorepo
+
+### 6. Windows resource compiler error RC2176 while building Tauri
+
+- **Date:** 2026-12-15
+- **Context:** From the monorepo root, running `pnpm run tauri:desktop:check` invokes `apps/desktop/scripts/tauri-windows.ps1 check`.
+- **Symptom:**
+  ```
+  error RC2176 : old DIB in ...\\apps\\desktop\\src-tauri\\icons\\icon.ico; pass it through SDKPAINT
+  thread 'main' panicked ... tauri-winres ... RC.EXE failed to compile specified resource file
+  ```
+- **Diagnosis:** The Windows SDK resource compiler rejects the existing ICO's legacy DIB encoding. This is an icon-file format issue; `cargo clean` does not repair the file.
+- **Important comparison:** The standalone `desktop-productivity` repository contained the same original ICO, so copying that ICO into the monorepo would not solve the problem.
+- **Incorrect attempted fix:** Removing `icons/icon.ico` from `bundle.icon` was insufficient because the Windows resource-generation path still attempted to compile the ICO. The original icon configuration was restored in commit `81007811c8dc86563f818d7fc6f0693404cf73b0`.
+- **Regeneration approach:** Tauri v2 provides an icon generator. From the **Accountability monorepo root**, with dependencies installed, run:
+  ```cmd
+  pnpm --filter focusos-desktop exec tauri icon apps/desktop/src-tauri/icons/icon.png
+  ```
+  This uses the existing PNG as the source and writes generated icon assets into the Tauri icon output directory. Do not use the old `.ico` as input. The PNG should be square; a 1024 × 1024 source is preferred for a complete icon set.
+- **Alternative already committed:** Commit `3ceb3541f4c10b05509c9ff51ad5f9faa56a8510` replaced `apps/desktop/src-tauri/icons/icon.ico` with a PNG-backed ICO container built from the existing `icon.png`. This is a targeted replacement, not proof that the Windows build passes.
+- **Verification commands (monorepo root):**
+  ```cmd
+  pnpm run tauri:desktop:check
+  pnpm run tauri:desktop:dev
+  pnpm run tauri:desktop:build
+  ```
+- **Status:** Fix committed; Windows verification must be confirmed by running the commands on the target machine. Do not mark resolved until `tauri:desktop:check` succeeds.
+- **Prevention:** Preserve the Tauri icon configuration. Regenerate icon assets from a valid square PNG using the Tauri CLI rather than removing the ICO entry or repeatedly cleaning Cargo artifacts.
+
+### 7. Mobile Expo start command and Metro cache behavior
+
+- **Date:** 2026-12-15
+- **Context:** From the Accountability monorepo root, starting the mobile app with `pnpm run dev:mobile -- --clear`.
+- **Observed output:** Expo starts Metro and reports:
+  ```
+  Starting project at ...\\apps\\mobile
+  Starting Metro Bundler
+  warning: Bundler cache is empty, rebuilding (this may take a minute)
+  Waiting on http://localhost:8081
+  Logs for your project will appear below.
+  Running...
+  ```
+- **Diagnosis:** This output means the Metro development server has started and is waiting for a client. It is not, by itself, a frozen command or a failed build. The `--clear` option intentionally discards Metro's transform cache, causing a slower cold rebuild.
+- **Recommended commands (monorepo root):**
+  ```powershell
+  # Normal start; keep this terminal open
+  pnpm run dev:mobile
+
+  # Start and target a connected Android emulator/device
+  pnpm run dev:mobile -- --android
+
+  # Clear Metro cache only when troubleshooting cache-related issues
+  pnpm run dev:mobile -- --clear
+  ```
+- **Web vs Android:** Metro output containing `Web Bundled` indicates that the web target is being bundled. It does not measure Android bundling or a production Android build. Use `--android` when the intention is to launch on Android.
+- **Performance note:** The first run after clearing cache is expected to be slower. Later runs should reuse Metro's cache. Do not disable transforms or alter Metro/Babel configuration solely because a cold start takes longer.
+- **Status:** Expo/Metro startup was observed to reach the running state. Android device launch and actual Android bundle timing still require device-side verification.
+
+### 8. Metro cannot resolve extension-suffixed TypeScript exports from the shared domain package
+
+- **Date:** 2026-12-14
+- **Context:** Mobile Metro bundling from `apps/mobile`.
+- **Symptom:**
+  ```
+  Unable to resolve "./progress.js" from "packages/domain/index.ts"
+  ```
+  The package source file was `packages/domain/progress.ts`, not `progress.js`.
+- **Fix:** Shared TypeScript source exports in `packages/domain/index.ts` were changed to extensionless imports:
+  ```ts
+  export * from "./progress";
+  export * from "./task-state";
+  export * from "./app-blocking-policy";
+  ```
+- **Commit:** `ce35295d7adbd048e42c5ddab93622f764b22de6`.
+- **Status:** Fix committed; retain extensionless source imports for Metro compatibility.
+
+### 9. Root mobile development script did not resolve the Expo executable
+
+- **Date:** 2026-12-14
+- **Context:** Running the root mobile development script in the pnpm workspace.
+- **Symptom:** The previous script used `pnpm --filter accountability exec expo start` and the shell reported that `expo` was not recognized.
+- **Fix:** The root script now delegates to the mobile package's own start script:
+  ```json
+  "dev:mobile": "pnpm --filter accountability start"
+  ```
+  The mobile package's `start` script is `expo start`.
+- **Commit:** `afc9433b350732efad79b649cc8a570cdcbfa6aa`.
+- **Use:**
+  ```powershell
+  pnpm run dev:mobile
+  ```
+- **Status:** Script fix committed; Expo startup subsequently reached Metro's running state.
+
+### 10. NativeWind CSS interop dependency missing during Metro bundling
+
+- **Date:** 2026-12-14
+- **Context:** Mobile Metro bundling with NativeWind v4.
+- **Symptom:** Metro could not resolve the `react-native-css-interop` dependency used by NativeWind.
+- **Fix:** Added `react-native-css-interop: 0.2.2` to `apps/mobile/package.json`, then install workspace dependencies:
+  ```powershell
+  pnpm install
+  ```
+- **Commit:** `478af20fc62c99c6f385451e23699e821d5994eb`.
+- **Status:** Dependency fix committed; subsequent logs progressed beyond the original CSS interop resolution error.
+
+## Monorepo command reference
+
+Run these commands from the **Accountability repository root**, not from the standalone `desktop-productivity` folder:
+
+```powershell
+# Install workspace dependencies
+pnpm install
+
+# Start mobile Expo/Metro
+pnpm run dev:mobile
+
+# Start mobile on Android
+pnpm run dev:mobile -- --android
+
+# Start desktop frontend only
+pnpm run dev:desktop
+
+# Check desktop TypeScript
+pnpm run check-types:desktop
+
+# Build desktop frontend
+pnpm run build:desktop
+
+# Check Tauri/Rust native build on Windows
+pnpm run tauri:desktop:check
+
+# Run Tauri desktop app on Windows
+pnpm run tauri:desktop:dev
+
+# Build Windows desktop app
+pnpm run tauri:desktop:build
+```
+
+**Path reminder:** The standalone repository uses `src-tauri/...` and npm scripts. The monorepo uses `apps/desktop/src-tauri/...`, `apps/desktop` package scripts, and pnpm workspace commands. Always check the current working directory before copying commands.
+
