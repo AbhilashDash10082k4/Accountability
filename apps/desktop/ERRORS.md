@@ -380,3 +380,47 @@ pnpm run tauri:desktop:build
 - **Verification:** Not yet verified. The command above is the proposed corrective action; do not mark resolved until the app loads past the red screen on the physical device.
 - **Status:** Open — likely stale/incompatible native development client; rebuild required to confirm.
 
+### 13. Android native build fails in CMake/Ninja because Windows package paths are too long
+
+- **Date:** 2026-12-15
+- **Command:** `pnpm --filter accountability android`
+- **Environment:** Windows; repository was located at `C:\Users\LENOVO\Desktop\demo-vault\raw\Projects\Accountability`.
+- **Affected native modules:** `react-native-nitro-modules` and `react-native-worklets`, during `configureCMakeDebug[arm64-v8a]`.
+- **Key log evidence:**
+  ```
+  The object file directory ... has 264 characters.
+  The maximum full path to an object file is 250
+  ...
+  ninja: error: mkdir(CMakeFiles/cmTC_c200b.dir): No such file or directory
+  ...
+  CMake will not be able to correctly generate this project.
+  ...
+  CreateProcess error=2, The system cannot find the file specified
+  ```
+- **Diagnosis:** The pnpm virtual-store/package path is too long for the CMake/Ninja object-file path limit. The 264-character directory warning and Ninja directory-creation failure are the primary evidence. The later Gradle `CXX1428/CXX1429` errors are consequences of native CMake configuration failing, not evidence that the Android phone is disconnected.
+- **Recommended fix:** Move the complete repository to a short path such as `C:\A\Accountability`. Moving the whole folder preserves the Git repository and generated native project.
+  1. Stop Metro/Gradle and close terminals that are using the repository.
+  2. From PowerShell:
+     ```powershell
+     New-Item -ItemType Directory -Force C:\A
+     Move-Item "C:\Users\LENOVO\Desktop\demo-vault\raw\Projects\Accountability" "C:\A\Accountability"
+     Set-Location C:\A\Accountability
+     ```
+  3. Reinstall workspace dependencies so pnpm recreates links/virtual-store paths in the new location:
+     ```powershell
+     Remove-Item -Recurse -Force .\node_modules
+     pnpm install
+     ```
+     Do not delete `apps\mobile\android`; it contains the generated native project and may include local native configuration.
+  4. Retry the native development-client build:
+     ```powershell
+     pnpm --filter accountability android
+     ```
+  5. If the build and installation succeed, start Metro separately:
+     ```powershell
+     pnpm run dev:mobile
+     ```
+- **Precautions:** Check `git status --short` before moving if there may be uncommitted changes. Moving the directory preserves them, but do not overwrite or discard them. Do not run `expo prebuild --clean`; it is not needed to solve this path-length issue and could regenerate native files.
+- **Verification:** Not yet verified. The build must complete successfully before the earlier `PlatformConstants` runtime error can be retested.
+- **Status:** Open — short-path relocation and rebuild required.
+
