@@ -1,6 +1,7 @@
 packages:
   - "apps/*"
   - "packages/*"
+virtualStoreDirMaxLength: 20
 allowBuilds:
   '@prisma/engines': true
   esbuild: true
