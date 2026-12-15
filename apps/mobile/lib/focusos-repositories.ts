@@ -1,5 +1,7 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { randomUUID } from "expo-crypto";
 import { getItemAsync, setItemAsync } from "expo-secure-store";
+import { Platform } from "react-native";
 import type {
   FocusGoal, FocusProject, FocusTask, FocusTaskSession, PlannerEntry,
 } from "@repo/types";
@@ -7,17 +9,24 @@ import { SQLiteLocalRepository } from "./focusos-local-repository";
 
 const DEVICE_ID_KEY = "focusos.device-id";
 
-async function getOrCreateDeviceId(): Promise<string> {
-  const existing = await getItemAsync(DEVICE_ID_KEY);
+export async function getFocusOSDeviceId(): Promise<string> {
+  const existing = Platform.OS === "web"
+    ? await AsyncStorage.getItem(DEVICE_ID_KEY)
+    : await getItemAsync(DEVICE_ID_KEY);
   if (existing) return existing;
+
   const deviceId = randomUUID();
-  await setItemAsync(DEVICE_ID_KEY, deviceId);
+  if (Platform.OS === "web") {
+    await AsyncStorage.setItem(DEVICE_ID_KEY, deviceId);
+  } else {
+    await setItemAsync(DEVICE_ID_KEY, deviceId);
+  }
   return deviceId;
 }
 
 /** Creates isolated repositories for the new FocusOS model. Legacy stores are untouched. */
 export async function createFocusOSLocalRepositories() {
-  const deviceId = await getOrCreateDeviceId();
+  const deviceId = await getFocusOSDeviceId();
   const common = { deviceId, createId: randomUUID };
 
   return {
