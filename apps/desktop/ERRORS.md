@@ -337,3 +337,46 @@ pnpm run tauri:desktop:build
 - **Status:** Open — command misuse is explained; actual ADB connectivity still needs verification on the user's PC.
 - **References:** Android wireless debugging: https://developer.android.com/tools/adb#connect-to-a-device-over-wi-fi ; Expo Android device setup: https://docs.expo.dev/get-started/set-up-your-environment/?platform=android
 
+### 12. Android development client red screen: TurboModuleRegistry cannot find PlatformConstants
+
+- **Date:** 2026-12-15
+- **Context:** Physical Android phone (ADB showed the device as `192.168.29.85:40505 device`, model `V2312`) while starting Expo from the monorepo root with:
+  ```powershell
+  pnpm run dev:mobile -- --android
+  ```
+- **Observed Metro output:** Expo opened the development-client deep link, Metro completed an Android bundle (first bundle took about 82 seconds), and the app opened on the phone. The app then displayed a red runtime screen:
+  ```
+  [runtime not ready]: Invariant Violation:
+  TurboModuleRegistry.getEnforcing(...):
+  'PlatformConstants' could not be found.
+  Verify that a module by this name is registered in the native binary.
+  ```
+- **Diagnosis:** JavaScript bundling completed, but the installed native Android app did not expose the React Native `PlatformConstants` TurboModule expected by the JavaScript runtime. A stale or incompatible development-client/native binary is the leading hypothesis. This is not an ADB connectivity error and clearing Metro's cache alone will not add a missing native module.
+- **Repository detail:** The `apps/mobile` package uses Expo SDK 54, React Native 0.81.5 and `expo-dev-client`. The repository tree does not contain a committed `apps/mobile/android/` directory. Expo therefore needs to generate the native Android project as part of the native run/build workflow.
+- **Recommended rebuild procedure (run from the Accountability monorepo root):**
+  1. Stop the running Metro process with `Ctrl+C`.
+  2. Confirm the device is connected:
+     ```powershell
+     adb devices -l
+     ```
+     It must show the phone with state `device`.
+  3. Generate/build/install the native development client:
+     ```powershell
+     pnpm --filter accountability android
+     ```
+     The package's `android` script runs `expo run:android`. Since the native Android project is not committed, Expo should generate it before invoking the Android build.
+  4. After the build and installation succeed, start Metro:
+     ```powershell
+     pnpm run dev:mobile
+     ```
+     Open the installed Accountability development app on the phone.
+- **Important precautions:** Do not use `expo prebuild --clean` as a first response. It deletes and regenerates native project files and can discard local native changes. The Android app-blocking implementation is delivered through the existing config plugin/native module; preserve it and verify it after native regeneration/build.
+- **If the same error remains after rebuilding:** Do not repeatedly clear Metro cache or uninstall/reinstall at random. Capture the complete native build output, then run:
+  ```powershell
+  pnpm --filter accountability exec expo install --check
+  pnpm --filter accountability exec expo-doctor
+  ```
+  Check for Expo SDK / React Native dependency mismatches and confirm the development client was actually rebuilt and installed on the same device. Also capture the first JavaScript red-screen error and relevant Android logcat lines.
+- **Verification:** Not yet verified. The command above is the proposed corrective action; do not mark resolved until the app loads past the red screen on the physical device.
+- **Status:** Open — likely stale/incompatible native development client; rebuild required to confirm.
+
