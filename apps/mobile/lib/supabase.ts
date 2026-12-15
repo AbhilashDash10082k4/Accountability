@@ -16,8 +16,17 @@ const ExpoSecureStoreAdapter = {
   removeItem: (key: string) => deleteItemAsync(key),
 };
 
-// SecureStore is native-only. Use AsyncStorage for the Expo web preview.
-const authStorage = Platform.OS === "web" ? AsyncStorage : ExpoSecureStoreAdapter;
+// SecureStore is native-only. Use browser storage for web, and avoid touching
+// localStorage while Expo renders the server-side web bundle.
+const WebStorageAdapter = {
+  getItem: (key: string) =>
+    typeof window === "undefined" ? Promise.resolve(null) : AsyncStorage.getItem(key),
+  setItem: (key: string, value: string) =>
+    typeof window === "undefined" ? Promise.resolve() : AsyncStorage.setItem(key, value),
+  removeItem: (key: string) =>
+    typeof window === "undefined" ? Promise.resolve() : AsyncStorage.removeItem(key),
+};
+const authStorage = Platform.OS === "web" ? WebStorageAdapter : ExpoSecureStoreAdapter;
 
 export const supabase = createClient(
   process.env.EXPO_PUBLIC_SUPABASE_URL ?? "",
