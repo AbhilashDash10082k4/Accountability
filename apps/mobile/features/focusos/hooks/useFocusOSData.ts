@@ -1,18 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { randomUUID } from "expo-crypto";
-import { getItemAsync, setItemAsync } from "expo-secure-store";
 import { supabase } from "@/lib/supabase";
-import { createFocusOSLocalRepositories } from "@/lib/focusos-repositories";
+import { createFocusOSLocalRepositories, getFocusOSDeviceId } from "@/lib/focusos-repositories";
 import type { FocusGoal, FocusProject, FocusTask, FocusTaskSession, SyncMetadata } from "@repo/types";
 
-const DEVICE_ID_KEY = "focusos.device-id";
-async function getDeviceId() {
-  const existing = await getItemAsync(DEVICE_ID_KEY);
-  if (existing) return existing;
-  const id = randomUUID();
-  await setItemAsync(DEVICE_ID_KEY, id);
-  return id;
-}
 function makeSync(deviceId: string): SyncMetadata {
   return { serverVersion: 0, localRevision: 0, updatedAt: new Date().toISOString(), deletedAt: null, deviceId };
 }
@@ -58,7 +49,7 @@ export function useFocusOSData() {
   const createGoal = useCallback(async (title: string, description = "") => {
     if (!userId) throw new Error("Sign in to create a goal.");
     const repos = await createFocusOSLocalRepositories();
-    const deviceId = await getDeviceId();
+    const deviceId = await getFocusOSDeviceId();
     const now = new Date().toISOString();
     const item: FocusGoal = {
       id: randomUUID(), userId, title: title.trim(), description: description || null, category: "Personal",
@@ -72,7 +63,7 @@ export function useFocusOSData() {
     if (!userId) throw new Error("Sign in to create a project.");
     if (goalId && !goals.some((goal) => goal.id === goalId && goal.userId === userId)) throw new Error("The selected goal does not belong to this account.");
     const repos = await createFocusOSLocalRepositories();
-    const deviceId = await getDeviceId();
+    const deviceId = await getFocusOSDeviceId();
     const now = new Date().toISOString();
     const item: FocusProject = {
       id: randomUUID(), userId, goalId, name: title.trim(), description: null, status: "active",
@@ -127,7 +118,7 @@ export function useFocusOSData() {
     if (projectId && !projects.some((project) => project.id === projectId && project.userId === userId)) throw new Error("The selected project does not belong to this account.");
     if (goalId && !goals.some((goal) => goal.id === goalId && goal.userId === userId)) throw new Error("The selected goal does not belong to this account.");
     const repos = await createFocusOSLocalRepositories();
-    const deviceId = await getDeviceId();
+    const deviceId = await getFocusOSDeviceId();
     const now = new Date().toISOString();
     const duration = scheduledStart && scheduledEnd
       ? Math.max(1, (Number(scheduledEnd.slice(0, 2)) * 60 + Number(scheduledEnd.slice(3, 5))) - (Number(scheduledStart.slice(0, 2)) * 60 + Number(scheduledStart.slice(3, 5))))
@@ -166,7 +157,7 @@ export function useFocusOSData() {
     if (!userId || task.userId !== userId) throw new Error("You cannot start a session for another account's task.");
     if (sessions.some((session) => session.taskId === task.id && session.status === "active")) throw new Error("This task already has an active session.");
     const repos = await createFocusOSLocalRepositories();
-    const deviceId = await getDeviceId();
+    const deviceId = await getFocusOSDeviceId();
     const now = new Date().toISOString();
     const session: FocusTaskSession = {
       id: randomUUID(), userId, taskId: task.id, startedAt: now, endedAt: null, status: "active",
