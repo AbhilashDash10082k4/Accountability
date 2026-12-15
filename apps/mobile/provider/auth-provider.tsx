@@ -4,70 +4,59 @@ import { useTaskStore } from "@/features/calendar/store/calendar-store";
 import { PropsWithChildren, useEffect, useState } from "react";
 
 export default function AuthProvider({ children }: PropsWithChildren) {
-  const [claims, setClaims] = useState<
-    Record<string, any> | undefined | null
-  >();
+  const [claims, setClaims] = useState<Record<string, any> | undefined | null>();
   const [profile, setProfile] = useState<any>();
   const [isLoading, setIsLoading] = useState(true);
   const [isProfileLoading, setIsProfileLoading] = useState(true);
   const setUserId = useTaskStore((s) => s.setUserId);
-  // Fetch the claims once, and subscribe to auth state changes
+
   useEffect(() => {
-    const fetchClaims = async () => {
-      setIsLoading(true);
-
-      const { data, error } = await supabase.auth.getClaims();
-
-      if (error) {
-        console.error("Error fetching claims:", error);
-      }
-
-      setClaims(data?.claims ?? null);
-      setIsLoading(false);
-    };
-
-    fetchClaims();
-
+    // Use the session supplied by the event. Calling another Supabase auth
+    // method inside this callback can block on the auth client's internal lock.
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange(async (_event, _session) => {
-      setIsLoading(true);
-      const { data } = await supabase.auth.getClaims();
-      setClaims(data?.claims ?? null);
-      // Hydrate userId cache — avoids SecureStore read per store action
-      setUserId(_session?.user?.id ?? null);
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      const userId = session?.user?.id ?? null;
+      setClaims(userId ? { sub: userId } : null);
+      setUserId(userId);
       setIsLoading(false);
     });
 
-    // Cleanup subscription on unmount
-    return () => {
-      subscription.unsubscribe();
-    };
-  }, []);
+    return () => subscription.unsubscribe();
+  }, [setUserId]);
 
-  // Fetch the profile when the claims change
   useEffect(() => {
+    let cancelled = false;
+
     const fetchProfile = async () => {
       setIsProfileLoading(true);
+      try {
+        if (!claims) {
+          if (!cancelled) setProfile(null);
+          return;
+        }
 
-      if (claims) {
-        const { data } = await supabase
+        const { data, error } = await supabase
           .from("profiles")
           .select("*")
           .eq("id", claims.sub)
           .single();
 
-        setProfile(data);
-      } else {
-        setProfile(null);
+        if (error) throw error;
+        if (!cancelled) setProfile(data);
+      } catch (error) {
+        console.error("Error fetching profile:", error);
+        if (!cancelled) setProfile(null);
+      } finally {
+        if (!cancelled) setIsProfileLoading(false);
       }
-
-      setIsProfileLoading(false);
     };
 
-    fetchProfile();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [claims?.sub]); // stable key — only refetch profile when user actually changes
+    void fetchProfile();
+    return () => {
+      cancelled = true;
+    };
+  }, [claims?.sub]);
 
   return (
     <AuthContext.Provider
@@ -75,7 +64,6 @@ export default function AuthProvider({ children }: PropsWithChildren) {
         claims,
         isLoading,
         profile,
-        // undefined = still loading, null = not logged in, object = logged in
         isLoggedIn: claims !== undefined && claims !== null,
       }}
     >
