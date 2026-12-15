@@ -1,10 +1,10 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { createClient } from "@supabase/supabase-js";
+import { Platform } from "react-native";
 import { deleteItemAsync, getItemAsync, setItemAsync } from "expo-secure-store";
 
 const ExpoSecureStoreAdapter = {
-  getItem: (key: string) => {
-    return getItemAsync(key);
-  },
+  getItem: (key: string) => getItemAsync(key),
   setItem: (key: string, value: string) => {
     if (value.length > 2048) {
       console.warn(
@@ -13,17 +13,18 @@ const ExpoSecureStoreAdapter = {
     }
     return setItemAsync(key, value);
   },
-  removeItem: (key: string) => {
-    return deleteItemAsync(key);
-  },
+  removeItem: (key: string) => deleteItemAsync(key),
 };
+
+// SecureStore is native-only. Use AsyncStorage for the Expo web preview.
+const authStorage = Platform.OS === "web" ? AsyncStorage : ExpoSecureStoreAdapter;
 
 export const supabase = createClient(
   process.env.EXPO_PUBLIC_SUPABASE_URL ?? "",
   process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? "",
   {
     auth: {
-      storage: ExpoSecureStoreAdapter as any,
+      storage: authStorage,
       autoRefreshToken: true,
       persistSession: true,
       detectSessionInUrl: false,
