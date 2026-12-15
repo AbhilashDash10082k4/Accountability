@@ -255,3 +255,85 @@ pnpm run tauri:desktop:build
 
 **Path reminder:** The standalone repository uses `src-tauri/...` and npm scripts. The monorepo uses `apps/desktop/src-tauri/...`, `apps/desktop` package scripts, and pnpm workspace commands. Always check the current working directory before copying commands.
 
+### 11. Expo cannot launch Android because ADB reports no connected device
+
+- **Date:** 2026-12-15
+- **Context:** Running from the Accountability monorepo root:
+  ```powershell
+  pnpm run dev:mobile -- --android
+  ```
+- **Symptom:**
+  ```
+  CommandError: No Android connected device found, and no emulators could be started automatically.
+  Connect a device or create an emulator.
+  ```
+- **Diagnosis:** Expo itself started, but Android Debug Bridge (ADB) did not report an available Android device or booted emulator. This is a device/ADB connection issue, not a Metro bundling error.
+- **Incorrect commands attempted:**
+  ```powershell
+  adb tcpip 192.168.29.85:5555
+  adb tcpip
+  ```
+  `adb tcpip` accepts a **port number only**, not an IP address and port. For example, `adb tcpip 5555`. It also requires an already-connected device (normally over USB) to switch that device's ADB daemon to TCP/IP mode.
+- **Recommended first diagnostic (PowerShell):**
+  ```powershell
+  adb kill-server
+  adb start-server
+  adb devices -l
+  ```
+  Interpret the output:
+  - A device listed as `device`: ADB connection is ready.
+  - `unauthorized`: unlock the phone and accept the USB debugging authorization prompt.
+  - Empty device list: connect a USB device with USB debugging enabled, pair over Wireless debugging, or start an Android emulator.
+- **Option A — Android 11+ Wireless debugging (recommended; no USB cable required):**
+  1. Connect the phone and PC to the same trusted Wi-Fi network.
+  2. On the phone, enable Developer options, then enable **Wireless debugging**.
+  3. Open **Wireless debugging → Pair device with pairing code**. Keep that screen open; it shows a pairing IP/port and a pairing code.
+  4. In PowerShell, use the exact pairing endpoint shown on the phone:
+     ```powershell
+     adb pair <phone-ip>:<pairing-port>
+     ```
+     Enter the pairing code when prompted.
+  5. On the Wireless debugging main screen, find the separate **IP address & port** (the connect port; it is not necessarily the pairing port), then run:
+     ```powershell
+     adb connect <phone-ip>:<connect-port>
+     adb devices -l
+     ```
+  6. Once the device appears with state `device`, start Expo:
+     ```powershell
+     pnpm run dev:mobile -- --android
+     ```
+- **Option B — Legacy ADB over TCP/IP (typically Android 10 and earlier, or when using USB to bootstrap):**
+  1. Connect the phone to the PC with a data-capable USB cable. Enable USB debugging and accept the authorization prompt.
+  2. Confirm it appears:
+     ```powershell
+     adb devices -l
+     ```
+  3. Switch the connected device to TCP/IP mode on port 5555:
+     ```powershell
+     adb tcpip 5555
+     ```
+  4. Find the phone's current Wi-Fi IPv4 address in its Wi-Fi network details, then connect:
+     ```powershell
+     adb connect <phone-ip>:5555
+     adb devices -l
+     ```
+  5. After ADB lists the device as `device`, run `pnpm run dev:mobile -- --android`.
+- **Windows socket error 10013:**
+  - Observed error: `cannot connect ... An attempt was made to access a socket in a way forbidden by its access permissions. (10013)`.
+  - This is a Windows socket permission/access failure. The supplied log alone does **not** prove whether the cause is Windows Defender Firewall/security software, VPN/network policy, an incorrect/stale phone IP/port, or Wi-Fi client isolation.
+  - For Wireless debugging, use the exact current connect port displayed by Android; do not assume port 5555.
+  - Test reachability using the actual endpoint:
+    ```powershell
+    Test-NetConnection <phone-ip> -Port <connect-port>
+    ```
+  - If blocked, check that phone and PC are on the same non-guest Wi-Fi, disable VPN temporarily if appropriate, and allow the Android SDK `adb.exe` through Windows Defender Firewall on the **Private** network profile. Do not disable the firewall globally or expose ADB to public networks.
+  - If the endpoint/IP changed, repeat pairing or reconnect using the current values shown on the phone.
+- **Option C — Android emulator:**
+  1. Install/open Android Studio → Device Manager.
+  2. Create a virtual device, download a system image if prompted, and boot the emulator.
+  3. Confirm it appears in `adb devices -l`.
+  4. Run `pnpm run dev:mobile -- --android`.
+- **Verification:** ADB must list at least one Android target with state `device` before Expo can launch on Android. The provided log does not yet show a successful physical-device or emulator connection.
+- **Status:** Open — command misuse is explained; actual ADB connectivity still needs verification on the user's PC.
+- **References:** Android wireless debugging: https://developer.android.com/tools/adb#connect-to-a-device-over-wi-fi ; Expo Android device setup: https://docs.expo.dev/get-started/set-up-your-environment/?platform=android
+
