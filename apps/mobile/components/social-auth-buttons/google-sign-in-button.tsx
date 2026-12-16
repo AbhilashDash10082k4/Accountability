@@ -29,6 +29,7 @@ export default function GoogleSignInButton() {
     console.debug("onSignInButtonPress - start");
     console.log("SCHEME =", expo.scheme);
     console.log("REDIRECT =", `${expo.scheme}://google-auth`);
+    console.log("[Google OAuth] Requesting OAuth URL from Supabase...");
     const res = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: {
@@ -36,8 +37,12 @@ export default function GoogleSignInButton() {
         queryParams: { prompt: "consent" },
         skipBrowserRedirect: true,
       },
+    }).catch((error) => {
+      console.error("[Google OAuth] signInWithOAuth threw:", error);
+      throw error;
     });
 
+    console.log("[Google OAuth] Supabase request completed.");
     // Temporary OAuth diagnostics for investigating redirect_uri_mismatch.
     console.log("OAuth error:", res.error);
     console.log("OAuth URL:", res.data.url);
