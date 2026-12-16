@@ -38,6 +38,18 @@ export default function GoogleSignInButton() {
       },
     });
 
+    // Temporary OAuth diagnostics for investigating redirect_uri_mismatch.
+    console.log("OAuth error:", res.error);
+    console.log("OAuth URL:", res.data.url);
+
+    if (res.data.url) {
+      const url = new URL(res.data.url);
+      console.log(
+        "Google redirect_uri:",
+        url.searchParams.get("redirect_uri"),
+      );
+    }
+
     const googleOAuthUrl = res.data.url;
 
     if (!googleOAuthUrl) {
