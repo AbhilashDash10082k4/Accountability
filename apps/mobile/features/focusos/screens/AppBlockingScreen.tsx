@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Alert, AppState, Platform, Pressable, ScrollView, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusOSData } from "@/features/focusos/hooks/useFocusOSData";
@@ -49,7 +49,6 @@ export default function AppBlockingScreen() {
   const armed = blocker.policy?.status === "armed";
   const status = active ? "Blocking active" : armed ? "Armed · waiting for first task" :
     blocker.policy?.status === "released" ? "Released · all tasks complete" : "Not configured";
-  const selectedApps = useMemo(() => apps.filter(app => selectedIds.includes(app.packageName)), [apps, selectedIds]);
 
   const toggle = (packageName: string) => {
     if (active) return;
