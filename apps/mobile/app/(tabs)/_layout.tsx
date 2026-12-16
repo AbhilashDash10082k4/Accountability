@@ -12,20 +12,22 @@ export default function TabLayout() {
   const insets = useSafeAreaInsets();
   const bottomPadding = insets.bottom > 0 ? insets.bottom : Platform.OS === "ios" ? 24 : 8;
   return <Tabs screenOptions={{
-    headerShown:false,
-    tabBarActiveTintColor:ACTIVE,
-    tabBarInactiveTintColor:INACTIVE,
-    tabBarLabelStyle:{fontFamily:"Geist-Regular",fontSize:10,fontWeight:"600",letterSpacing:0.2,marginTop:2},
-    tabBarStyle:{backgroundColor:SURFACE,borderTopColor:BORDER,borderTopWidth:1,height:56+bottomPadding,paddingBottom:bottomPadding,paddingTop:7,elevation:0,shadowOpacity:0},
+    headerShown: false,
+    tabBarActiveTintColor: ACTIVE,
+    tabBarInactiveTintColor: INACTIVE,
+    tabBarLabelStyle: { fontFamily: "Geist-Regular", fontSize: 9, fontWeight: "600", letterSpacing: 0.1, marginTop: 1 },
+    tabBarItemStyle: { minWidth: 64, paddingHorizontal: 1 },
+    tabBarStyle: { backgroundColor: SURFACE, borderTopColor: BORDER, borderTopWidth: 1, height: 58 + bottomPadding, paddingBottom: bottomPadding, paddingTop: 6, elevation: 0, shadowOpacity: 0 },
   }}>
-    <Tabs.Screen name="index" options={{title:"Today",tabBarIcon:({color,focused})=><MaterialCommunityIcons name={focused?"view-dashboard":"view-dashboard-outline"} size={23} color={color}/>}}/>
-    <Tabs.Screen name="planner" options={{title:"Planner",tabBarIcon:({color,focused})=><MaterialCommunityIcons name={focused?"calendar-clock":"calendar-clock-outline"} size={23} color={color}/>}}/>
-    <Tabs.Screen name="projects" options={{title:"Projects",tabBarIcon:({color,focused})=><MaterialCommunityIcons name={focused?"folder":"folder-outline"} size={23} color={color}/>}}/>
-    <Tabs.Screen name="goals" options={{title:"Goals",tabBarIcon:({color,focused})=><MaterialCommunityIcons name={focused?"flag":"flag-outline"} size={23} color={color}/>}}/>
-    <Tabs.Screen name="analytics" options={{title:"Insights",tabBarIcon:({color})=><MaterialCommunityIcons name="chart-box-outline" size={23} color={color}/>}}/>
-    <Tabs.Screen name="tasks" options={{href:null}}/>
-    <Tabs.Screen name="profile" options={{href:null}}/>
-    <Tabs.Screen name="calendar" options={{href:null}}/>
-    <Tabs.Screen name="habits" options={{href:null}}/>
+    <Tabs.Screen name="index" options={{ title: "Today", tabBarIcon: ({ color, focused }) => <MaterialCommunityIcons name={focused ? "view-dashboard" : "view-dashboard-outline"} size={21} color={color} /> }} />
+    <Tabs.Screen name="planner" options={{ title: "Planner", tabBarIcon: ({ color, focused }) => <MaterialCommunityIcons name={focused ? "calendar-clock" : "calendar-clock-outline"} size={21} color={color} /> }} />
+    <Tabs.Screen name="projects" options={{ title: "Projects", tabBarIcon: ({ color, focused }) => <MaterialCommunityIcons name={focused ? "folder" : "folder-outline"} size={21} color={color} /> }} />
+    <Tabs.Screen name="goals" options={{ title: "Goals", tabBarIcon: ({ color, focused }) => <MaterialCommunityIcons name={focused ? "flag" : "flag-outline"} size={21} color={color} /> }} />
+    <Tabs.Screen name="tasks" options={{ title: "Tasks", tabBarIcon: ({ color, focused }) => <MaterialCommunityIcons name={focused ? "format-list-checks" : "format-list-bulleted"} size={21} color={color} /> }} />
+    <Tabs.Screen name="calendar" options={{ title: "Calendar", tabBarIcon: ({ color, focused }) => <MaterialCommunityIcons name={focused ? "calendar-month" : "calendar-month-outline"} size={21} color={color} /> }} />
+    <Tabs.Screen name="analytics" options={{ title: "Insights", tabBarIcon: ({ color }) => <MaterialCommunityIcons name="chart-box-outline" size={21} color={color} /> }} />
+    <Tabs.Screen name="app-blocking" options={{ title: "App Blocking", tabBarIcon: ({ color, focused }) => <MaterialCommunityIcons name={focused ? "shield-lock" : "shield-lock-outline"} size={21} color={color} /> }} />
+    <Tabs.Screen name="profile" options={{ href: null }} />
+    <Tabs.Screen name="habits" options={{ href: null }} />
   </Tabs>;
 }
