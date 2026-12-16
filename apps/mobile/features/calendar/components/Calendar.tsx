@@ -10,6 +10,7 @@ import { toDateKey } from "../utils/date-utils";
 import CalendarHeader from "./CalendarHeader";
 import HourlyView from "./HourlyView";
 import MonthView from "./MonthView";
+import CalendarAnalytics from "./CalendarAnalytics";
 
 /** Root calendar component. Manages view mode, date navigation, and task store wiring. */
 export default function GoogleCalendarComponent() {
@@ -33,6 +34,7 @@ export default function GoogleCalendarComponent() {
   const [draftStart, setDraftStart] = useState<number | null>(null);
   const [draftEnd, setDraftEnd] = useState<number | null>(null);
   const [isDragging, setIsDragging] = useState(false);
+  const [showAnalytics, setShowAnalytics] = useState(false);
 
   const selectedDate = useMemo(
     () => new Date(selectedDateKey + "T00:00:00"),
@@ -126,6 +128,16 @@ export default function GoogleCalendarComponent() {
         }}
       />
 
+      <View className="mx-4 mb-2 mt-1 flex-row rounded-xl border border-white/10 bg-[#0b1c2e] p-1">
+        <Pressable onPress={() => setShowAnalytics(false)} className={`flex-1 items-center rounded-lg py-2 ${!showAnalytics ? "bg-[#44e2cd]" : ""}`}>
+          <View className="flex-row items-center gap-1.5"><Ionicons name="calendar-outline" size={14} color={!showAnalytics ? "#051424" : "#9aabc0"}/><Text className={`text-xs font-semibold ${!showAnalytics ? "text-[#051424]" : "text-white/55"}`}>Schedule</Text></View>
+        </Pressable>
+        <Pressable onPress={() => setShowAnalytics(true)} className={`flex-1 items-center rounded-lg py-2 ${showAnalytics ? "bg-[#44e2cd]" : ""}`}>
+          <View className="flex-row items-center gap-1.5"><Ionicons name="stats-chart-outline" size={14} color={showAnalytics ? "#051424" : "#9aabc0"}/><Text className={`text-xs font-semibold ${showAnalytics ? "text-[#051424]" : "text-white/55"}`}>Analytics</Text></View>
+        </Pressable>
+      </View>
+
+      {showAnalytics ? <CalendarAnalytics /> : <>
       {/* Header */}
       <CalendarHeader
         currentMonthName={months[currentDate.getMonth()]}
@@ -185,6 +197,7 @@ export default function GoogleCalendarComponent() {
           <Ionicons name="add" size={32} color="#051424" />
         </Pressable>
       )}
+      </>}
     </SafeAreaView>
   );
 }
