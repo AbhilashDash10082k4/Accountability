@@ -3,6 +3,18 @@ import * as SQLite from "expo-sqlite";
 const DATABASE_NAME = "accountability.db";
 let databasePromise: Promise<SQLite.SQLiteDatabase> | null = null;
 
+async function ensureColumn(
+  db: SQLite.SQLiteDatabase,
+  table: string,
+  column: string,
+  definition: string,
+): Promise<void> {
+  const columns = await db.getAllAsync<{ name: string }>(`PRAGMA table_info(${table})`);
+  if (!columns.some((col) => col.name === column)) {
+    await db.execAsync(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
+  }
+}
+
 export function getAppDatabase(): Promise<SQLite.SQLiteDatabase> {
   if (!databasePromise) {
     databasePromise = SQLite.openDatabaseAsync(DATABASE_NAME).then(async (db) => {
@@ -55,7 +67,8 @@ export function getAppDatabase(): Promise<SQLite.SQLiteDatabase> {
           id TEXT PRIMARY KEY NOT NULL, user_id TEXT NOT NULL, task_id TEXT NOT NULL,
           started_at TEXT NOT NULL, ended_at TEXT, status TEXT NOT NULL,
           elapsed_seconds INTEGER NOT NULL, focus_seconds INTEGER NOT NULL,
-          last_resumed_at TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+          last_resumed_at TEXT, session_day TEXT NOT NULL DEFAULT '',
+          created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
           server_version INTEGER NOT NULL DEFAULT 0, local_revision INTEGER NOT NULL DEFAULT 0,
           sync_updated_at TEXT NOT NULL, deleted_at TEXT, device_id TEXT NOT NULL,
           FOREIGN KEY(task_id) REFERENCES focus_tasks(id) ON DELETE CASCADE
@@ -66,12 +79,22 @@ export function getAppDatabase(): Promise<SQLite.SQLiteDatabase> {
         CREATE TABLE IF NOT EXISTS focus_planner_entries (
           id TEXT PRIMARY KEY NOT NULL, user_id TEXT NOT NULL, task_id TEXT NOT NULL,
           horizon TEXT NOT NULL, period_start TEXT NOT NULL, period_end TEXT, note TEXT,
-          created_at TEXT NOT NULL, server_version INTEGER NOT NULL DEFAULT 0,
+          created_at TEXT NOT NULL, updated_at TEXT NOT NULL DEFAULT '',
+          server_version INTEGER NOT NULL DEFAULT 0,
           local_revision INTEGER NOT NULL DEFAULT 0, sync_updated_at TEXT NOT NULL,
           deleted_at TEXT, device_id TEXT NOT NULL,
           FOREIGN KEY(task_id) REFERENCES focus_tasks(id) ON DELETE CASCADE
         );
         CREATE INDEX IF NOT EXISTS idx_focus_planner_period ON focus_planner_entries(user_id,horizon,period_start);
+
+        CREATE TABLE IF NOT EXISTS focus_schedule_settings (
+          id TEXT PRIMARY KEY NOT NULL, user_id TEXT NOT NULL,
+          mode TEXT NOT NULL DEFAULT 'manual', day_start TEXT NOT NULL DEFAULT '09:00',
+          day_end TEXT NOT NULL DEFAULT '18:00', daily_target_minutes INTEGER NOT NULL DEFAULT 360,
+          break_minutes INTEGER NOT NULL DEFAULT 10, updated_at TEXT NOT NULL,
+          server_version INTEGER NOT NULL DEFAULT 0, local_revision INTEGER NOT NULL DEFAULT 0,
+          sync_updated_at TEXT NOT NULL, deleted_at TEXT, device_id TEXT NOT NULL
+        );
 
         CREATE TABLE IF NOT EXISTS focus_sync_outbox (
           operation_id TEXT PRIMARY KEY NOT NULL, entity TEXT NOT NULL, entity_id TEXT NOT NULL,
@@ -89,10 +112,19 @@ export function getAppDatabase(): Promise<SQLite.SQLiteDatabase> {
         );
         INSERT OR IGNORE INTO schema_migrations(version,applied_at) VALUES (1,datetime('now'));
       `);
-      const policyColumns = await db.getAllAsync<{ name: string }>("PRAGMA table_info(focus_app_blocking_policy)");
-      if (!policyColumns.some((column) => column.name === "required_task_ids")) {
-        await db.execAsync("ALTER TABLE focus_app_blocking_policy ADD COLUMN required_task_ids TEXT NOT NULL DEFAULT '[]'");
-      }
+
+      await ensureColumn(db, "focus_app_blocking_policy", "required_task_ids", "TEXT NOT NULL DEFAULT '[]'");
+      await ensureColumn(db, "focus_task_sessions", "session_day", "TEXT NOT NULL DEFAULT ''");
+      await ensureColumn(db, "focus_planner_entries", "updated_at", "TEXT NOT NULL DEFAULT ''");
+      await db.execAsync(`
+        UPDATE focus_task_sessions SET session_day = substr(started_at, 1, 10) WHERE session_day = '';
+        UPDATE focus_planner_entries SET updated_at = created_at WHERE updated_at = '';
+        CREATE INDEX IF NOT EXISTS idx_focus_sessions_day ON focus_task_sessions(user_id, session_day);
+        CREATE UNIQUE INDEX IF NOT EXISTS idx_focus_planner_unique
+          ON focus_planner_entries(user_id, task_id, horizon, period_start)
+          WHERE deleted_at IS NULL;
+        INSERT OR IGNORE INTO schema_migrations(version,applied_at) VALUES (2,datetime('now'));
+      `);
       return db;
     }).catch((error) => {
       databasePromise = null;

@@ -1,12 +1,12 @@
 import React from "react";
 import { Stack } from "expo-router";
-import GoogleCalendarComponent from "@/features/calendar/CalendarScreen";
+import CalendarAnalytics from "@/features/calendar/components/CalendarAnalytics";
 
 export default function CalendarScreen() {
   return (
     <>
       <Stack.Screen options={{ headerShown: false }} />
-      <GoogleCalendarComponent />
+      <CalendarAnalytics />
     </>
   );
 }

@@ -22,7 +22,7 @@ export const focusProjectSchema = z.object({
   goalId: z.string().uuid().nullable().optional(),
   name: z.string().trim().min(1).max(200),
   description: nullableText,
-  status: z.enum(["active", "completed", "archived"]),
+  status: z.enum(["active", "paused", "completed", "archived"]),
   targetDate: isoDate,
 });
 

@@ -4,10 +4,17 @@
  * Dates are ISO-8601 strings so JSON persistence is deterministic.
  */
 export type FocusGoalStatus = "active" | "paused" | "completed" | "archived";
-export type FocusProjectStatus = "active" | "completed" | "archived";
+export type FocusProjectStatus = "active" | "paused" | "completed" | "archived";
 export type FocusTaskStatus = "todo" | "in_progress" | "blocked" | "completed";
 export type FocusPriority = "P0" | "P1" | "P2" | "P3";
 export type PlanHorizon = "week" | "month" | "year" | "long_term";
+export type SyncEntityType =
+  | "goal"
+  | "project"
+  | "task"
+  | "taskSession"
+  | "plannerEntry"
+  | "scheduleSettings";
 
 export interface SyncMetadata {
   /** Server-authoritative revision used for optimistic concurrency. */
@@ -43,11 +50,15 @@ export interface FocusTaskSession {
   id: string; userId: string; taskId: string; startedAt: string; endedAt: string | null;
   status: "active" | "paused" | "completed" | "cancelled";
   elapsedSeconds: number; focusSeconds: number; lastResumedAt: string | null;
+  sessionDay: string; createdAt: string; updatedAt: string;
   sync: SyncMetadata;
 }
 export interface DailyScheduleSettings {
   mode: "manual" | "automatic"; dayStart: string; dayEnd: string;
   dailyTargetMinutes: number; breakMinutes: number;
+}
+export interface FocusScheduleSettingsRecord extends DailyScheduleSettings {
+  id: string; userId: string; updatedAt: string; sync: SyncMetadata;
 }
 export interface PlannedTaskBlock {
   taskId: string; date: string; start: string; end: string;
@@ -56,11 +67,11 @@ export interface PlannedTaskBlock {
 export interface PlannerEntry {
   id: string; userId: string; taskId: string; horizon: PlanHorizon;
   periodStart: string; periodEnd: string | null; note: string | null;
-  createdAt: string; sync: SyncMetadata;
+  createdAt: string; updatedAt: string; sync: SyncMetadata;
 }
 export interface SyncOperation<TPayload = unknown> {
   operationId: string;
-  entity: "goal" | "project" | "task" | "taskSession" | "plannerEntry";
+  entity: SyncEntityType;
   entityId: string;
   operation: "upsert" | "delete";
   payload: TPayload | null;
@@ -68,4 +79,15 @@ export interface SyncOperation<TPayload = unknown> {
   createdAt: string;
   deviceId: string;
   attempts: number;
+}
+export interface SyncChange<TPayload = unknown> {
+  seq: number;
+  entity: SyncEntityType;
+  entityId: string;
+  operation: "upsert" | "delete";
+  payload: TPayload | null;
+  serverVersion: number;
+  updatedAt: string;
+  deletedAt: string | null;
+  deviceId: string;
 }

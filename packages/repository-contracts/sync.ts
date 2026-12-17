@@ -1,7 +1,8 @@
-import type { SyncOperation } from "@repo/types";
+import type { SyncChange, SyncEntityType, SyncOperation } from "@repo/types";
 
 export interface SyncAcknowledgement {
   operationId: string;
+  entity: SyncEntityType;
   entityId: string;
   serverVersion: number;
   acknowledgedAt: string;
@@ -20,7 +21,7 @@ export interface SyncCursorStore {
 }
 
 export interface SyncConflict<T = unknown> {
-  entity: SyncOperation["entity"];
+  entity: SyncEntityType;
   entityId: string;
   local: T;
   remote: T;
@@ -38,9 +39,10 @@ export interface SyncTransport {
   push(operations: SyncOperation[]): Promise<{
     acknowledgements: SyncAcknowledgement[];
     conflicts: SyncConflict[];
+    resolvedChanges?: SyncChange[];
   }>;
   pull(cursor: string | null): Promise<{
-    changes: SyncOperation[];
+    changes: SyncChange[];
     nextCursor: string | null;
   }>;
 }

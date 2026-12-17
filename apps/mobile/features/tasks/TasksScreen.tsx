@@ -122,7 +122,7 @@ export default function TasksScreen() {
     if (!BlockDistractionsModule.hasAccessibilityPermission()) {
       Alert.alert(
         "Permission Required",
-        "Please enable the Accountability App Blocker in Accessibility settings.",
+        "Please enable the FocusOS App Blocker in Accessibility settings.",
       );
       BlockDistractionsModule.openAccessibilitySettings();
       return;

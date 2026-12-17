@@ -11,6 +11,7 @@ mod commands;
 mod db;
 mod models;
 mod scheduler;
+mod sync;
 
 use std::sync::Mutex;
 use tauri::Manager;
@@ -74,7 +75,14 @@ pub fn run() {
             commands::save_planner_entry,
             commands::delete_planner_entry,
             commands::get_calendar_month_summary,
-            commands::get_day_analytics
+            commands::get_day_analytics,
+            sync::get_sync_config,
+            sync::set_sync_config,
+            sync::get_pending_sync_ops,
+            sync::ack_sync_ops,
+            sync::record_sync_failure,
+            sync::set_sync_cursor,
+            sync::apply_remote_sync_changes
         ])
         .run(tauri::generate_context!())
         .expect("FocusOS failed to start");

@@ -1,49 +1,52 @@
-import type { SyncOperation, SyncMetadata } from "@repo/types";
+import type { SyncEntityType, SyncMetadata, SyncOperation } from "@repo/types";
 import type { SyncAcknowledgement, SyncCursorStore, SyncOutbox } from "@repo/repository-contracts";
 import { getAppDatabase } from "./database/app-database";
 
-type SyncEntity = SyncOperation["entity"];
 type SyncRecord = { id: string; sync: SyncMetadata };
 type SqlRow = Record<string, string | number | null>;
 
-const TABLES: Record<SyncEntity, string> = {
-  goal: "focus_goals", project: "focus_projects", task: "focus_tasks",
-  taskSession: "focus_task_sessions", plannerEntry: "focus_planner_entries",
+const TABLES: Record<SyncEntityType, string> = {
+  goal: "focus_goals",
+  project: "focus_projects",
+  task: "focus_tasks",
+  taskSession: "focus_task_sessions",
+  plannerEntry: "focus_planner_entries",
+  scheduleSettings: "focus_schedule_settings",
 };
 
-const COLUMNS: Record<SyncEntity, readonly string[]> = {
+const COLUMNS: Record<SyncEntityType, readonly string[]> = {
   goal: ["id","user_id","title","description","category","status","target_date","progress_mode","progress_percent","created_at","updated_at"],
   project: ["id","user_id","goal_id","name","description","status","target_date","created_at","updated_at"],
   task: ["id","user_id","project_id","goal_id","title","description","category","priority","estimated_minutes","planned_minutes","due_date","completion_criteria","status","scheduled_date","scheduled_start","scheduled_end","is_locked","completed_at","created_at","updated_at"],
-  taskSession: ["id","user_id","task_id","started_at","ended_at","status","elapsed_seconds","focus_seconds","last_resumed_at","created_at","updated_at"],
-  plannerEntry: ["id","user_id","task_id","horizon","period_start","period_end","note","created_at"],
+  taskSession: ["id","user_id","task_id","started_at","ended_at","status","elapsed_seconds","focus_seconds","last_resumed_at","session_day","created_at","updated_at"],
+  plannerEntry: ["id","user_id","task_id","horizon","period_start","period_end","note","created_at","updated_at"],
+  scheduleSettings: ["id","user_id","mode","day_start","day_end","daily_target_minutes","break_minutes","updated_at"],
 };
 
-function toSqlValues(entity: SyncEntity, record: SyncRecord): unknown[] {
+const FIELD_NAMES: Record<SyncEntityType, readonly string[]> = {
+  goal: ["id","userId","title","description","category","status","targetDate","progressMode","progressPercent","createdAt","updatedAt"],
+  project: ["id","userId","goalId","name","description","status","targetDate","createdAt","updatedAt"],
+  task: ["id","userId","projectId","goalId","title","description","category","priority","estimatedMinutes","plannedMinutes","dueDate","completionCriteria","status","scheduledDate","scheduledStart","scheduledEnd","isLocked","completedAt","createdAt","updatedAt"],
+  taskSession: ["id","userId","taskId","startedAt","endedAt","status","elapsedSeconds","focusSeconds","lastResumedAt","sessionDay","createdAt","updatedAt"],
+  plannerEntry: ["id","userId","taskId","horizon","periodStart","periodEnd","note","createdAt","updatedAt"],
+  scheduleSettings: ["id","userId","mode","dayStart","dayEnd","dailyTargetMinutes","breakMinutes","updatedAt"],
+};
+
+function toSqlValues(entity: SyncEntityType, record: SyncRecord): unknown[] {
   const r = record as unknown as Record<string, unknown>;
-  const fields: Record<SyncEntity, string[]> = {
-    goal: ["id","userId","title","description","category","status","targetDate","progressMode","progressPercent","createdAt","updatedAt"],
-    project: ["id","userId","goalId","name","description","status","targetDate","createdAt","updatedAt"],
-    task: ["id","userId","projectId","goalId","title","description","category","priority","estimatedMinutes","plannedMinutes","dueDate","completionCriteria","status","scheduledDate","scheduledStart","scheduledEnd","isLocked","completedAt","createdAt","updatedAt"],
-    taskSession: ["id","userId","taskId","startedAt","endedAt","status","elapsedSeconds","focusSeconds","lastResumedAt","createdAt","updatedAt"],
-    plannerEntry: ["id","userId","taskId","horizon","periodStart","periodEnd","note","createdAt"],
-  };
   const sync = record.sync;
-  const values = fields[entity].map((key) => key === "isLocked" ? (r[key] ? 1 : 0) : r[key] ?? null);
+  const values = FIELD_NAMES[entity].map((key) => (key === "isLocked" ? (r[key] ? 1 : 0) : r[key] ?? null));
   return [...values, sync.serverVersion, sync.localRevision, sync.updatedAt, sync.deletedAt, sync.deviceId];
 }
 
-function fromSqlRow<T extends SyncRecord>(entity: SyncEntity, row: SqlRow): T {
-  const fieldMaps: Record<SyncEntity, Record<string,string>> = {
-    goal: {id:"id",user_id:"userId",title:"title",description:"description",category:"category",status:"status",target_date:"targetDate",progress_mode:"progressMode",progress_percent:"progressPercent",created_at:"createdAt",updated_at:"updatedAt"},
-    project: {id:"id",user_id:"userId",goal_id:"goalId",name:"name",description:"description",status:"status",target_date:"targetDate",created_at:"createdAt",updated_at:"updatedAt"},
-    task: {id:"id",user_id:"userId",project_id:"projectId",goal_id:"goalId",title:"title",description:"description",category:"category",priority:"priority",estimated_minutes:"estimatedMinutes",planned_minutes:"plannedMinutes",due_date:"dueDate",completion_criteria:"completionCriteria",status:"status",scheduled_date:"scheduledDate",scheduled_start:"scheduledStart",scheduled_end:"scheduledEnd",is_locked:"isLocked",completed_at:"completedAt",created_at:"createdAt",updated_at:"updatedAt"},
-    taskSession: {id:"id",user_id:"userId",task_id:"taskId",started_at:"startedAt",ended_at:"endedAt",status:"status",elapsed_seconds:"elapsedSeconds",focus_seconds:"focusSeconds",last_resumed_at:"lastResumedAt",created_at:"createdAt",updated_at:"updatedAt"},
-    plannerEntry: {id:"id",user_id:"userId",task_id:"taskId",horizon:"horizon",period_start:"periodStart",period_end:"periodEnd",note:"note",created_at:"createdAt"},
-  };
+function fromSqlRow<T extends SyncRecord>(entity: SyncEntityType, row: SqlRow): T {
   const result: Record<string, unknown> = {};
-  for (const [column,key] of Object.entries(fieldMaps[entity])) {
-    result[key] = column === "is_locked" ? Boolean(row[column]) : row[column];
+  const cols = COLUMNS[entity];
+  const fields = FIELD_NAMES[entity];
+  for (let i = 0; i < cols.length; i += 1) {
+    const col = cols[i];
+    const key = fields[i];
+    result[key] = col === "is_locked" ? Boolean(row[col]) : row[col];
   }
   result.sync = {
     serverVersion: Number(row.server_version ?? 0),
@@ -57,14 +60,14 @@ function fromSqlRow<T extends SyncRecord>(entity: SyncEntity, row: SqlRow): T {
 
 export interface SQLiteStorageRepositoryOptions {
   deviceId: string;
-  entity: SyncEntity;
+  entity: SyncEntityType;
   createId: () => string;
   now?: () => Date;
 }
 
 /** SQLite repository using normalized entity tables and a transactional sync outbox. */
 export class SQLiteLocalRepository<T extends SyncRecord> implements SyncOutbox<T>, SyncCursorStore {
-  private readonly entity: SyncEntity;
+  private readonly entity: SyncEntityType;
   private readonly deviceId: string;
   private readonly createId: () => string;
   private readonly now: () => Date;
@@ -91,7 +94,7 @@ export class SQLiteLocalRepository<T extends SyncRecord> implements SyncOutbox<T
     const updates = columns.filter((column) => column !== "id").map((column) => `${column}=excluded.${column}`).join(",");
     await db.runAsync(
       `INSERT INTO ${table} (${columns.join(",")}) VALUES (${columns.map(() => "?").join(",")}) ON CONFLICT(id) DO UPDATE SET ${updates}`,
-      ...values as (string | number | null)[],
+      ...(values as (string | number | null)[]),
     );
     if (enqueue) {
       await db.runAsync(
@@ -113,7 +116,8 @@ export class SQLiteLocalRepository<T extends SyncRecord> implements SyncOutbox<T
   async getAll(): Promise<T[]> {
     await this.queue;
     const db = await getAppDatabase();
-    const rows = await db.getAllAsync<SqlRow>(`SELECT * FROM ${TABLES[this.entity]} WHERE deleted_at IS NULL ORDER BY created_at DESC`);
+    const orderBy = this.entity === "scheduleSettings" ? "updated_at DESC" : "created_at DESC";
+    const rows = await db.getAllAsync<SqlRow>(`SELECT * FROM ${TABLES[this.entity]} WHERE deleted_at IS NULL ORDER BY ${orderBy}`);
     return rows.map((row) => fromSqlRow<T>(this.entity, row));
   }
 
@@ -124,11 +128,16 @@ export class SQLiteLocalRepository<T extends SyncRecord> implements SyncOutbox<T
       const previousRow = await db.getFirstAsync<SqlRow>(`SELECT * FROM ${table} WHERE id=?`, record.id);
       const previous = previousRow ? fromSqlRow<T>(this.entity, previousRow) : null;
       const timestamp = this.now().toISOString();
-      const next = { ...record, sync: {
-        serverVersion: previous?.sync.serverVersion ?? record.sync.serverVersion ?? 0,
-        localRevision: (previous?.sync.localRevision ?? 0) + 1,
-        updatedAt: timestamp, deletedAt: null, deviceId: this.deviceId,
-      }} as T;
+      const next = {
+        ...record,
+        sync: {
+          serverVersion: previous?.sync.serverVersion ?? record.sync.serverVersion ?? 0,
+          localRevision: (previous?.sync.localRevision ?? 0) + 1,
+          updatedAt: timestamp,
+          deletedAt: null,
+          deviceId: this.deviceId,
+        },
+      } as T;
       await db.withTransactionAsync(async () => {
         await this.writeRecord(next, "upsert");
       });
@@ -143,7 +152,16 @@ export class SQLiteLocalRepository<T extends SyncRecord> implements SyncOutbox<T
       if (!existingRow) return;
       const existing = fromSqlRow<T>(this.entity, existingRow);
       const timestamp = this.now().toISOString();
-      const deleted = { ...existing, sync: { ...existing.sync, localRevision: existing.sync.localRevision + 1, updatedAt: timestamp, deletedAt: timestamp, deviceId: this.deviceId }} as T;
+      const deleted = {
+        ...existing,
+        sync: {
+          ...existing.sync,
+          localRevision: existing.sync.localRevision + 1,
+          updatedAt: timestamp,
+          deletedAt: timestamp,
+          deviceId: this.deviceId,
+        },
+      } as T;
       await db.withTransactionAsync(async () => {
         await this.writeRecord(deleted, "delete");
       });
@@ -154,18 +172,30 @@ export class SQLiteLocalRepository<T extends SyncRecord> implements SyncOutbox<T
     if (operation.entity !== this.entity) throw new Error(`Cannot enqueue ${operation.entity} in ${this.entity} repository`);
     return this.serialize(async () => {
       const db = await getAppDatabase();
-      await db.runAsync("INSERT OR IGNORE INTO focus_sync_outbox(operation_id,entity,entity_id,operation,payload,base_version,created_at,device_id,attempts) VALUES(?,?,?,?,?,?,?,?,?)",
+      await db.runAsync(
+        "INSERT OR IGNORE INTO focus_sync_outbox(operation_id,entity,entity_id,operation,payload,base_version,created_at,device_id,attempts) VALUES(?,?,?,?,?,?,?,?,?)",
         operation.operationId, operation.entity, operation.entityId, operation.operation,
         operation.payload === null ? null : JSON.stringify(operation.payload), operation.baseVersion,
-        operation.createdAt, operation.deviceId, operation.attempts);
+        operation.createdAt, operation.deviceId, operation.attempts,
+      );
     });
   }
 
   async peek(limit: number): Promise<SyncOperation<T>[]> {
     await this.queue;
     const db = await getAppDatabase();
-    const rows = await db.getAllAsync<SqlRow>("SELECT * FROM focus_sync_outbox WHERE entity=? ORDER BY created_at LIMIT ?", this.entity, Math.max(0,limit));
-    return rows.map((row) => ({ operationId:String(row.operation_id), entity:this.entity, entityId:String(row.entity_id), operation:row.operation as "upsert"|"delete", payload:row.payload ? JSON.parse(String(row.payload)) as T : null, baseVersion:row.base_version === null ? null : Number(row.base_version), createdAt:String(row.created_at), deviceId:String(row.device_id), attempts:Number(row.attempts) }));
+    const rows = await db.getAllAsync<SqlRow>("SELECT * FROM focus_sync_outbox WHERE entity=? ORDER BY created_at LIMIT ?", this.entity, Math.max(0, limit));
+    return rows.map((row) => ({
+      operationId: String(row.operation_id),
+      entity: this.entity,
+      entityId: String(row.entity_id),
+      operation: row.operation as "upsert" | "delete",
+      payload: row.payload ? (JSON.parse(String(row.payload)) as T) : null,
+      baseVersion: row.base_version === null ? null : Number(row.base_version),
+      createdAt: String(row.created_at),
+      deviceId: String(row.device_id),
+      attempts: Number(row.attempts),
+    }));
   }
 
   async acknowledge(acks: SyncAcknowledgement[]): Promise<void> {
@@ -187,7 +217,7 @@ export class SQLiteLocalRepository<T extends SyncRecord> implements SyncOutbox<T
 
   async getCursor(): Promise<string | null> {
     const db = await getAppDatabase();
-    const row = await db.getFirstAsync<{cursor:string|null}>("SELECT cursor FROM focus_sync_state WHERE entity=?", this.entity);
+    const row = await db.getFirstAsync<{ cursor: string | null }>("SELECT cursor FROM focus_sync_state WHERE entity=?", this.entity);
     return row?.cursor ?? null;
   }
 
@@ -199,13 +229,25 @@ export class SQLiteLocalRepository<T extends SyncRecord> implements SyncOutbox<T
   async applyRemote(record: T): Promise<void> {
     return this.serialize(async () => {
       const db = await getAppDatabase();
-      const pending = await db.getFirstAsync<{count:number}>("SELECT COUNT(*) as count FROM focus_sync_outbox WHERE entity=? AND entity_id=?", this.entity, record.id);
+      const pending = await db.getFirstAsync<{ count: number }>("SELECT COUNT(*) as count FROM focus_sync_outbox WHERE entity=? AND entity_id=?", this.entity, record.id);
       if ((pending?.count ?? 0) > 0) return;
       const localRow = await db.getFirstAsync<SqlRow>(`SELECT * FROM ${TABLES[this.entity]} WHERE id=?`, record.id);
       const local = localRow ? fromSqlRow<T>(this.entity, localRow) : null;
       if (local && local.sync.serverVersion > record.sync.serverVersion) return;
-      const remote = { ...record, sync: { ...record.sync, localRevision: local?.sync.localRevision ?? 0 }} as T;
-      await this.writeRecord(remote, "upsert", false);
+      const remote = { ...record, sync: { ...record.sync, localRevision: local?.sync.localRevision ?? 0 } } as T;
+      await this.writeRecord(remote, record.sync.deletedAt ? "delete" : "upsert", false);
+    });
+  }
+
+  async applyRemoteTombstone(entityId: string, serverVersion: number, deletedAt: string, updatedAt: string): Promise<void> {
+    return this.serialize(async () => {
+      const db = await getAppDatabase();
+      const pending = await db.getFirstAsync<{ count: number }>("SELECT COUNT(*) as count FROM focus_sync_outbox WHERE entity=? AND entity_id=?", this.entity, entityId);
+      if ((pending?.count ?? 0) > 0) return;
+      await db.runAsync(
+        `UPDATE ${TABLES[this.entity]} SET deleted_at=?, server_version=MAX(server_version,?), sync_updated_at=? WHERE id=?`,
+        deletedAt, serverVersion, updatedAt, entityId,
+      );
     });
   }
 }

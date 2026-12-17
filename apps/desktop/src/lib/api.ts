@@ -44,4 +44,11 @@ export const api = {
   deletePlannerEntry: (entryId: string) => invoke<void>('delete_planner_entry', { entryId }),
   calendarMonth: (startDate: string, endDateExclusive: string) => invoke<CalendarDaySummary[]>('get_calendar_month_summary', { startDate, endDateExclusive }),
   dayAnalytics: (day: string) => invoke<DayAnalytics>('get_day_analytics', { day }),
+  syncConfig: () => invoke<{ user_id: string; device_id: string; sync_url: string; cursor: string | null; last_synced_at: string | null; pending_ops: number }>('get_sync_config'),
+  setSyncConfig: (input: { user_id?: string; sync_url?: string }) => invoke<{ user_id: string; device_id: string; sync_url: string; cursor: string | null; last_synced_at: string | null; pending_ops: number }>('set_sync_config', { input }),
+  pendingSyncOps: (limit = 50) => invoke<unknown[]>('get_pending_sync_ops', { limit }),
+  ackSyncOps: (acks: unknown[]) => invoke<void>('ack_sync_ops', { acks }),
+  recordSyncFailure: (operationId: string, attempts: number) => invoke<void>('record_sync_failure', { operationId, attempts }),
+  setSyncCursor: (cursor: string, syncedAt: string) => invoke<void>('set_sync_cursor', { cursor, syncedAt }),
+  applyRemoteSyncChanges: (changes: unknown[]) => invoke<number>('apply_remote_sync_changes', { changes }),
 };

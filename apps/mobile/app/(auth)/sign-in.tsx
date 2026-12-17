@@ -101,7 +101,7 @@ export default function SignIn() {
               />
             </View>
             <Text className="text-2xl font-bold tracking-tight text-on-surface font-inter">
-              Accountable
+              FocusOS
             </Text>
           </View>
 

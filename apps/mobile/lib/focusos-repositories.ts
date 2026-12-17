@@ -3,7 +3,12 @@ import { randomUUID } from "expo-crypto";
 import { getItemAsync, setItemAsync } from "expo-secure-store";
 import { Platform } from "react-native";
 import type {
-  FocusGoal, FocusProject, FocusTask, FocusTaskSession, PlannerEntry,
+  FocusGoal,
+  FocusProject,
+  FocusScheduleSettingsRecord,
+  FocusTask,
+  FocusTaskSession,
+  PlannerEntry,
 } from "@repo/types";
 import { SQLiteLocalRepository } from "./focusos-local-repository";
 
@@ -24,7 +29,7 @@ export async function getFocusOSDeviceId(): Promise<string> {
   return deviceId;
 }
 
-/** Creates isolated repositories for the new FocusOS model. Legacy stores are untouched. */
+/** Creates isolated SQLite repositories for FocusOS entities. */
 export async function createFocusOSLocalRepositories() {
   const deviceId = await getFocusOSDeviceId();
   const common = { deviceId, createId: randomUUID };
@@ -35,5 +40,6 @@ export async function createFocusOSLocalRepositories() {
     tasks: new SQLiteLocalRepository<FocusTask>({ ...common, entity: "task" }),
     sessions: new SQLiteLocalRepository<FocusTaskSession>({ ...common, entity: "taskSession" }),
     plannerEntries: new SQLiteLocalRepository<PlannerEntry>({ ...common, entity: "plannerEntry" }),
+    scheduleSettings: new SQLiteLocalRepository<FocusScheduleSettingsRecord>({ ...common, entity: "scheduleSettings" }),
   };
 }

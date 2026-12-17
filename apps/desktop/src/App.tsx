@@ -21,13 +21,14 @@
  * src/features/calendar/CalendarView.tsx and planner/HorizonPlanner.tsx implement
  * focused screens. Native command code is in src-tauri/src/commands/mod.rs.
  */
-import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import {
   Activity, ArrowLeft, ArrowUpRight, CalendarClock, CalendarDays, Check, CheckCircle2, ChevronDown, CircleDot, History,
   Clock3, Flag, FolderKanban, Goal, LayoutDashboard, ListTodo, LoaderCircle, Pause, Play,
   Plus, RefreshCw, Settings2, ShieldCheck, Sparkles, Target, Trash2, X,
 } from 'lucide-react';
 import { api } from './lib/api';
+import { runDesktopSync, type DesktopSyncStatus } from './lib/sync';
 import { formatDuration, formatMinutes, prettyDate, todayLocal } from './lib/format';
 import type { DashboardStats, GoalItem, PlanHorizon, ProjectItem, ScheduleSettings, TaskItem, TaskSession } from './types/domain';
 import CalendarView from './features/calendar/CalendarView';
@@ -220,18 +221,47 @@ export default function App() {
   const [taskEditor, setTaskEditor] = useState<TaskItem | null | undefined>(undefined);
   const [taskDefaultProjectId, setTaskDefaultProjectId] = useState<string | null>(null);
   const [pendingPlannerAssignment, setPendingPlannerAssignment] = useState<{ horizon: PlanHorizon; period_start: string; period_end: string | null } | null>(null);
+  const [syncConfig, setSyncConfig] = useState<DesktopSyncStatus | null>(null);
+  const [syncOpen, setSyncOpen] = useState(false);
+  const [syncing, setSyncing] = useState(false);
+  const [syncDraftUrl, setSyncDraftUrl] = useState('http://127.0.0.1:4040');
+  const [syncDraftUser, setSyncDraftUser] = useState('local-workspace');
+  const syncInFlight = useRef(false);
 
   const refreshData = useCallback(async () => {
-    const [nextGoals, nextProjects, nextTasks, nextSettings, nextStats, nextSession, nextRecentSessions, info] = await Promise.all([
-      api.goals(), api.projects(), api.tasks(), api.scheduleSettings(), api.dashboardStats(), api.activeSession(), api.recentSessions(), api.appInfo(),
+    const [nextGoals, nextProjects, nextTasks, nextSettings, nextStats, nextSession, nextRecentSessions, info, nextSync] = await Promise.all([
+      api.goals(), api.projects(), api.tasks(), api.scheduleSettings(), api.dashboardStats(), api.activeSession(), api.recentSessions(), api.appInfo(), api.syncConfig(),
     ]);
     setGoals(nextGoals); setProjects(nextProjects); setTasks(nextTasks); setSettings(nextSettings);
     setStats(nextStats); setSession(nextSession); setRecentSessions(nextRecentSessions); setAppVersion(info.version);
+    setSyncConfig(nextSync); setSyncDraftUrl(nextSync.sync_url); setSyncDraftUser(nextSync.user_id);
   }, []);
 
-  useEffect(() => {
-    refreshData().catch((error: unknown) => setNotice({ kind: 'error', message: String(error) })).finally(() => setLoading(false));
+  const triggerSync = useCallback(async (silent = false) => {
+    if (syncInFlight.current) return;
+    syncInFlight.current = true;
+    setSyncing(true);
+    try {
+      const result = await runDesktopSync();
+      if (!silent || result.pushed > 0 || result.pulled > 0) await refreshData();
+      if (!silent) setNotice({ kind: 'success', message: `Synced (${result.pushed} pushed, ${result.pulled} pulled).` });
+    } catch (error) {
+      if (!silent) setNotice({ kind: 'error', message: error instanceof Error ? error.message : String(error) });
+    } finally { syncInFlight.current = false; setSyncing(false); }
   }, [refreshData]);
+
+  useEffect(() => {
+    refreshData().then(() => void triggerSync(true)).catch((error: unknown) => setNotice({ kind: 'error', message: String(error) })).finally(() => setLoading(false));
+  }, [refreshData, triggerSync]);
+
+  useEffect(() => {
+    const onFocus = () => { void triggerSync(true); };
+    window.addEventListener('focus', onFocus);
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') void triggerSync(true);
+    }, 10_000);
+    return () => { window.removeEventListener('focus', onFocus); window.clearInterval(timer); };
+  }, [triggerSync]);
 
   useEffect(() => {
     if (session?.status !== 'active') return;
@@ -240,7 +270,7 @@ export default function App() {
   }, [session?.id, session?.status, session?.last_resumed_at]);
 
   const withFeedback = async (operation: () => Promise<void>, successMessage: string) => {
-    try { await operation(); await refreshData(); setNotice({ kind: 'success', message: successMessage }); }
+    try { await operation(); await refreshData(); setNotice({ kind: 'success', message: successMessage }); void triggerSync(true); }
     catch (error) { setNotice({ kind: 'error', message: error instanceof Error ? error.message : String(error) }); }
   };
 
@@ -297,7 +327,7 @@ export default function App() {
         <div className="brand"><div className="brand-mark">F</div><div><strong>FocusOS</strong><span>Personal productivity system</span></div></div>
         <div className="workspace-label">WORKSPACE</div>
         <nav className="navigation">{navigation.map(({ id, label, icon: Icon }) => <button key={id} className={`nav-item ${page === id ? 'active' : ''}`} onClick={() => setPage(id)}><Icon size={17} strokeWidth={1.8} /><span>{label}</span></button>)}</nav>
-        <div className="sidebar-bottom"><div className="sidebar-section"><span className="workspace-label">QUICK CREATE</span><button className="quick-link" onClick={() => setGoalEditor(null)}><Plus size={14} />New long-term goal</button><button className="quick-link" onClick={openNewTask}><Plus size={14} />New task</button></div><button className="nav-item" onClick={() => setNotice({ kind: 'success', message: `FocusOS ${appVersion} · SQLite local storage` })}><Settings2 size={17} /><span>App information</span></button><div className="local-status"><span className="status-dot" /> Local data only <span className="version-label">v{appVersion}</span></div></div>
+        <div className="sidebar-bottom"><div className="sidebar-section"><span className="workspace-label">QUICK CREATE</span><button className="quick-link" onClick={() => setGoalEditor(null)}><Plus size={14} />New long-term goal</button><button className="quick-link" onClick={openNewTask}><Plus size={14} />New task</button></div><button className="nav-item" onClick={() => setSyncOpen(true)}><RefreshCw size={17} /><span>Sync ({syncConfig?.pending_ops ?? 0} pending)</span></button><button className="nav-item" onClick={() => setNotice({ kind: 'success', message: `FocusOS ${appVersion} · SQLite local storage` })}><Settings2 size={17} /><span>App information</span></button><div className="local-status"><span className="status-dot" /> {syncConfig?.last_synced_at ? 'Synced' : 'Local SQLite'} <span className="version-label">v{appVersion}</span></div></div>
       </aside>
 
       <main className="main-panel">
@@ -318,6 +348,14 @@ export default function App() {
       {goalEditor !== undefined && <Modal title={goalEditor ? 'Edit long-term goal' : 'Create a long-term goal'} subtitle="Define an outcome you want to move toward." onClose={() => setGoalEditor(undefined)}><GoalForm initial={goalEditor} onSave={handleGoalSave} onCancel={() => setGoalEditor(undefined)} /></Modal>}
       {projectEditor !== undefined && <Modal title={projectEditor ? 'Edit project' : 'Create a project'} subtitle="A project is a deliverable or workstream that supports an outcome." onClose={() => setProjectEditor(undefined)}><ProjectForm initial={projectEditor} goals={goals} onSave={handleProjectSave} onCancel={() => setProjectEditor(undefined)} /></Modal>}
       {taskEditor !== undefined && <Modal title={taskEditor ? 'Edit task' : 'Create a task'} subtitle="Set an estimate, priority and optional place in your plan." onClose={closeTaskEditor}><TaskForm initial={taskEditor} goals={goals} projects={projects} defaultProjectId={taskDefaultProjectId} onSave={handleTaskSave} onCancel={closeTaskEditor} /></Modal>}
+      {syncOpen && <Modal title="Cross-device SQLite Sync" subtitle="Match the Sync URL and Workspace User ID with your mobile app." onClose={() => setSyncOpen(false)}>
+        <form className="form-stack" onSubmit={async (e) => { e.preventDefault(); await api.setSyncConfig({ sync_url: syncDraftUrl, user_id: syncDraftUser }); await triggerSync(false); }}>
+          <label>Sync Server URL<input value={syncDraftUrl} onChange={(e) => setSyncDraftUrl(e.target.value)} placeholder="http://127.0.0.1:4040" /></label>
+          <label>Workspace / User ID<input value={syncDraftUser} onChange={(e) => setSyncDraftUser(e.target.value)} placeholder="local-workspace" /></label>
+          <div className="plan-summary"><div><span>Pending outbox ops</span><strong>{syncConfig?.pending_ops ?? 0}</strong></div><div><span>Last synced</span><strong>{syncConfig?.last_synced_at ? new Date(syncConfig.last_synced_at).toLocaleTimeString() : 'Never'}</strong></div></div>
+          <div className="modal-actions"><button type="button" className="button secondary" onClick={() => setSyncOpen(false)}>Close</button><button className="button primary" disabled={syncing}>{syncing ? 'Syncing…' : 'Save & Sync Now'}</button></div>
+        </form>
+      </Modal>}
     </div>
   );
 }

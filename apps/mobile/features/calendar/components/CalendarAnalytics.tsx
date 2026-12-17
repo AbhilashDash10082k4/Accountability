@@ -1,82 +1,233 @@
 import React, { useMemo, useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { useFocusOSData } from "@/features/focusos/hooks/useFocusOSData";
+import { useFocusOS } from "@/features/focusos/context/FocusOSContext";
+import { WorkspaceTopBar, PageIntro, EmptyState } from "@/features/focusos/components/DesktopPrimitives";
+import { colors, formatDuration, formatMinutes, prettyDate, priorityColor, todayLocal, ui } from "@/features/focusos/theme";
 
-const keyOf = (date: Date) => `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,"0")}-${String(date.getDate()).padStart(2,"0")}`;
-const dateFromKey = (key: string) => new Date(key + "T00:00:00");
-const shiftMonth = (date: Date, amount: number) => new Date(date.getFullYear(), date.getMonth()+amount, 1);
-const formatDuration = (seconds: number) => {
-  const minutes = Math.floor(seconds/60);
-  return minutes >= 60 ? `${Math.floor(minutes/60)}h ${minutes%60}m` : `${minutes}m`;
-};
+const keyOf = (date: Date) =>
+  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+const shiftMonth = (date: Date, amount: number) => new Date(date.getFullYear(), date.getMonth() + amount, 1);
 
 export default function CalendarAnalytics() {
-  const { tasks, sessions, loading, error } = useFocusOSData();
-  const [month, setMonth] = useState(() => { const now=new Date(); return new Date(now.getFullYear(),now.getMonth(),1); });
-  const [selected, setSelected] = useState(keyOf(new Date()));
-  const monthLabel = month.toLocaleDateString(undefined,{month:"long",year:"numeric"});
+  const { tasks, sessions, projects, loading, error, refresh, openEditTask } = useFocusOS();
+  const [month, setMonth] = useState(() => {
+    const now = new Date();
+    return new Date(now.getFullYear(), now.getMonth(), 1);
+  });
+  const [selected, setSelected] = useState(todayLocal());
+
+  const monthLabel = new Intl.DateTimeFormat(undefined, { month: "long", year: "numeric" }).format(month);
+
   const cells = useMemo(() => {
-    const offset=(month.getDay()+6)%7;
-    const count=new Date(month.getFullYear(),month.getMonth()+1,0).getDate();
-    const values:(Date|null)[]=[...Array.from({length:offset},()=>null),...Array.from({length:count},(_,i)=>new Date(month.getFullYear(),month.getMonth(),i+1))];
-    while(values.length%7) values.push(null);
+    const offset = (month.getDay() + 6) % 7;
+    const count = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
+    const values: (number | null)[] = [
+      ...Array.from({ length: offset }, () => null),
+      ...Array.from({ length: count }, (_, i) => i + 1),
+    ];
+    while (values.length % 7) values.push(null);
     return values;
-  },[month]);
-  const selectedTasks = tasks.filter(t=>t.scheduledDate===selected || t.dueDate===selected);
-  const selectedSessions = sessions.filter(s=>keyOf(new Date(s.startedAt))===selected);
-  const plannedMinutes=selectedTasks.filter(t=>t.scheduledDate===selected).reduce((sum,t)=>sum+(t.plannedMinutes||t.estimatedMinutes||0),0);
-  const recordedSeconds=selectedSessions.reduce((sum,s)=>sum+s.elapsedSeconds,0);
-  const completedOnDay=tasks.filter(t=>t.status==="completed"&&t.completedAt&&keyOf(new Date(t.completedAt))===selected);
-  const summaryFor=(key:string)=>{
-    const scheduled=tasks.filter(t=>t.scheduledDate===key).length;
-    const completed=tasks.filter(t=>t.status==="completed"&&t.completedAt&&keyOf(new Date(t.completedAt))===key).length;
-    const due=tasks.filter(t=>t.dueDate===key).length;
-    const hasSessions=sessions.some(s=>keyOf(new Date(s.startedAt))===key);
-    return {scheduled,completed,due,hasSessions};
+  }, [month]);
+
+  const summaryFor = (key: string) => {
+    const scheduled = tasks.filter((t) => t.scheduledDate === key).length;
+    const completed = tasks.filter((t) => t.status === "completed" && t.completedAt && t.completedAt.slice(0, 10) === key).length;
+    const due = tasks.filter((t) => t.dueDate === key).length;
+    const daySessions = sessions.filter((s) => (s.sessionDay || s.startedAt.slice(0, 10)) === key);
+    return { scheduled, completed, due, sessionCount: daySessions.length };
   };
-  const goToday=()=>{const now=new Date();setMonth(new Date(now.getFullYear(),now.getMonth(),1));setSelected(keyOf(now));};
-  return <View className="flex-1 bg-[#0b1018]">
-    <ScrollView contentContainerStyle={{padding:18,paddingBottom:110}}>
-      <Text className="text-[10px] font-bold uppercase tracking-[2px] text-[#5b91e8]">TIME AND PROGRESS</Text>
-      <Text className="mt-1 text-2xl font-bold text-[#e9edf5]">Calendar analytics</Text>
-      <Text className="mt-1 text-xs text-white/45">Scheduled work, deadlines, completions and recorded session time.</Text>
-      {error?<Text className="mt-3 text-xs text-rose-400">{error}</Text>:null}
-      <View className="mt-5 rounded-2xl border border-white/10 bg-[#111a27] p-3">
-        <View className="mb-4 flex-row items-center justify-between">
-          <Pressable onPress={()=>setMonth(m=>shiftMonth(m,-1))} className="p-2"><Ionicons name="chevron-back" size={20} color="#e9edf5"/></Pressable>
-          <View className="items-center"><Text className="font-bold text-[#e9edf5]">{monthLabel}</Text><Pressable onPress={goToday}><Text className="mt-1 text-[11px] font-semibold text-[#5b91e8]">Today</Text></Pressable></View>
-          <Pressable onPress={()=>setMonth(m=>shiftMonth(m,1))} className="p-2"><Ionicons name="chevron-forward" size={20} color="#e9edf5"/></Pressable>
+
+  const selectedSessions = useMemo(
+    () => sessions.filter((s) => (s.sessionDay || s.startedAt.slice(0, 10)) === selected),
+    [sessions, selected],
+  );
+  const completedOnDay = useMemo(
+    () => tasks.filter((t) => t.status === "completed" && t.completedAt && t.completedAt.slice(0, 10) === selected),
+    [tasks, selected],
+  );
+  const dayTasks = useMemo(() => {
+    const sessionTaskIds = new Set(selectedSessions.map((s) => s.taskId));
+    const completedIds = new Set(completedOnDay.map((t) => t.id));
+    return tasks.filter(
+      (t) => t.scheduledDate === selected || t.dueDate === selected || sessionTaskIds.has(t.id) || completedIds.has(t.id),
+    );
+  }, [tasks, selected, selectedSessions, completedOnDay]);
+
+  const scheduledCount = tasks.filter((t) => t.scheduledDate === selected).length;
+  const openScheduled = tasks.filter((t) => t.scheduledDate === selected && t.status !== "completed").length;
+  const plannedMinutes = tasks.filter((t) => t.scheduledDate === selected).reduce((s, t) => s + t.plannedMinutes, 0);
+  const dueCount = tasks.filter((t) => t.dueDate === selected).length;
+  const recordedSeconds = selectedSessions.reduce((s, item) => s + item.elapsedSeconds, 0);
+
+  const goToday = () => {
+    const now = new Date();
+    setMonth(new Date(now.getFullYear(), now.getMonth(), 1));
+    setSelected(todayLocal());
+  };
+
+  const goToMonth = (delta: number) => {
+    const next = shiftMonth(month, delta);
+    setMonth(next);
+    setSelected(keyOf(next));
+  };
+
+  return (
+    <View style={ui.screen}>
+      <WorkspaceTopBar active="calendar" title="Calendar & analytics" />
+      <ScrollView contentContainerStyle={ui.scrollContent} showsVerticalScrollIndicator={false}>
+        <PageIntro
+          eyebrow="TIME AND PROGRESS"
+          title="Calendar & daily analytics"
+          subtitle="Review scheduled work, deadlines and time recorded in task sessions."
+          action="Refresh"
+          onAction={() => void refresh()}
+        />
+
+        {error ? <Text style={{ color: colors.redText, fontSize: 12 }}>{error}</Text> : null}
+
+        <View style={ui.panel}>
+          <View style={styles.toolbar}>
+            <View>
+              <Text style={ui.eyebrow}>MONTH VIEW</Text>
+              <Text style={ui.h2}>{monthLabel}</Text>
+            </View>
+            <View style={styles.navRow}>
+              <Pressable onPress={() => goToMonth(-1)} style={ui.iconBtn}><Ionicons name="chevron-back" size={16} color={colors.textSecondary} /></Pressable>
+              <Pressable onPress={goToday} style={ui.btnSecondary}><Text style={ui.btnSecondaryText}>Today</Text></Pressable>
+              <Pressable onPress={() => goToMonth(1)} style={ui.iconBtn}><Ionicons name="chevron-forward" size={16} color={colors.textSecondary} /></Pressable>
+            </View>
+          </View>
+
+          <View style={styles.weekRow}>
+            {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d) => (
+              <Text key={d} style={styles.weekLabel}>{d}</Text>
+            ))}
+          </View>
+
+          {Array.from({ length: cells.length / 7 }, (_, r) => (
+            <View key={r} style={styles.gridRow}>
+              {cells.slice(r * 7, r * 7 + 7).map((dayNum, c) => {
+                if (dayNum === null) return <View key={`empty-${r}-${c}`} style={styles.cellEmpty} />;
+                const key = keyOf(new Date(month.getFullYear(), month.getMonth(), dayNum));
+                const sum = summaryFor(key);
+                const isSelected = key === selected;
+                const isToday = key === todayLocal();
+                return (
+                  <Pressable
+                    key={key}
+                    onPress={() => setSelected(key)}
+                    style={[styles.cell, isSelected && styles.cellSelected]}
+                  >
+                    <Text style={[styles.dayNum, isToday && styles.dayToday]}>{dayNum}</Text>
+                    <View style={styles.dotsRow}>
+                      {sum.scheduled > 0 ? <View style={[styles.indDot, { backgroundColor: "#6da6ef" }]} /> : null}
+                      {sum.completed > 0 ? <View style={[styles.indDot, { backgroundColor: "#83c9a9" }]} /> : null}
+                      {sum.due > 0 ? <View style={[styles.indDot, { backgroundColor: "#dca65e" }]} /> : null}
+                      {sum.sessionCount > 0 ? <View style={[styles.indDot, { backgroundColor: "#65c997" }]} /> : null}
+                    </View>
+                  </Pressable>
+                );
+              })}
+            </View>
+          ))}
+
+          <View style={styles.legend}>
+            {[["#6da6ef", "Scheduled"], ["#83c9a9", "Completed"], ["#dca65e", "Deadline"], ["#65c997", "Recorded session"]].map(([c, l]) => (
+              <View key={l} style={styles.legendItem}>
+                <View style={[styles.legendSq, { backgroundColor: c }]} />
+                <Text style={styles.legendText}>{l}</Text>
+              </View>
+            ))}
+          </View>
         </View>
-        <View className="mb-2 flex-row">{["M","T","W","T","F","S","S"].map((d,i)=><Text key={i} className="flex-1 text-center text-[10px] font-semibold text-white/40">{d}</Text>)}</View>
-        {Array.from({length:cells.length/7},(_,row)=><View key={row} className="mb-1 flex-row">{cells.slice(row*7,row*7+7).map((date,i)=>{
-          if(!date)return <View key={i} className="flex-1 aspect-square"/>;
-          const key=keyOf(date),summary=summaryFor(key),active=key===selected,isToday=key===keyOf(new Date());
-          return <Pressable key={key} onPress={()=>setSelected(key)} className={`m-[2px] flex-1 aspect-square items-center justify-center rounded-xl ${active?"bg-[#5b91e8]":isToday?"border border-[#5b91e8]/50":"bg-white/[0.03]"}`}>
-            <Text className={`text-xs font-semibold ${active?"text-[#0b1018]":date.getMonth()===month.getMonth()?"text-[#e9edf5]":"text-white/25"}`}>{date.getDate()}</Text>
-            <View className="mt-1 flex-row gap-[2px]">{summary.scheduled>0?<View className={`h-1 w-1 rounded-full ${active?"bg-[#0b1018]":"bg-[#5b91e8]"}`}/>:null}{summary.completed>0?<View className={`h-1 w-1 rounded-full ${active?"bg-[#0b1018]":"bg-emerald-400"}`}/>:null}{summary.due>0?<View className={`h-1 w-1 rounded-full ${active?"bg-[#0b1018]":"bg-amber-400"}`}/>:null}{summary.hasSessions?<View className={`h-1 w-1 rounded-full ${active?"bg-[#0b1018]":"bg-violet-400"}`}/>:null}</View>
-          </Pressable>;
-        })}</View>)}
-        <View className="mt-3 flex-row flex-wrap gap-x-4 gap-y-2 border-t border-white/10 pt-3">
-          {[["#5b91e8","Scheduled"],["#34d399","Completed"],["#fbbf24","Deadline"],["#a78bfa","Recorded session"]].map(([color,label])=><View key={label} className="flex-row items-center gap-1.5"><View className="h-1.5 w-1.5 rounded-full" style={{backgroundColor:color}}/><Text className="text-[10px] text-white/45">{label}</Text></View>)}
+
+        <View style={ui.panel}>
+          <View style={styles.dayHead}>
+            <View>
+              <Text style={ui.eyebrow}>SELECTED DAY</Text>
+              <Text style={ui.h2}>{prettyDate(selected)}</Text>
+            </View>
+            <Ionicons name="flag-outline" size={16} color={colors.textMuted} />
+          </View>
+
+          <View style={styles.dayStatGrid}>
+            <View style={styles.dayStat}><Text style={styles.dayStatLabel}>Scheduled</Text><Text style={styles.dayStatVal}>{scheduledCount}</Text><Text style={styles.dayStatSub}>{formatMinutes(plannedMinutes)} planned</Text></View>
+            <View style={styles.dayStat}><Text style={styles.dayStatLabel}>Completed on day</Text><Text style={styles.dayStatVal}>{completedOnDay.length}</Text><Text style={styles.dayStatSub}>{openScheduled} open scheduled</Text></View>
+            <View style={styles.dayStat}><Text style={styles.dayStatLabel}>Recorded time</Text><Text style={styles.dayStatVal}>{formatDuration(recordedSeconds)}</Text><Text style={styles.dayStatSub}>{selectedSessions.length} sessions</Text></View>
+            <View style={styles.dayStat}><Text style={styles.dayStatLabel}>Deadlines</Text><Text style={styles.dayStatVal}>{dueCount}</Text><Text style={styles.dayStatSub}>Tasks due this day</Text></View>
+          </View>
+
+          <View style={styles.listHead}>
+            <Text style={styles.listHeadTitle}>Tasks and sessions</Text>
+            <Text style={styles.listHeadCount}>{dayTasks.length} records</Text>
+          </View>
+
+          {loading ? (
+            <Text style={ui.subcopy}>Loading day summary…</Text>
+          ) : dayTasks.length ? (
+            dayTasks.map((task) => {
+              const projTitle = projects.find((p) => p.id === task.projectId)?.name;
+              const tSessions = selectedSessions.filter((s) => s.taskId === task.id);
+              const tSeconds = tSessions.reduce((sum, s) => sum + s.elapsedSeconds, 0);
+              return (
+                <Pressable key={task.id} onPress={() => openEditTask(task)} style={styles.taskRow}>
+                  <View style={[styles.prioDot, { backgroundColor: priorityColor(task.priority) }]} />
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <Text style={styles.taskTitle} numberOfLines={1}>{task.title}</Text>
+                    <Text style={styles.taskSub}>
+                      {projTitle || (task.dueDate === selected ? "Deadline" : "Task")} · {task.status.replace("_", " ")}
+                    </Text>
+                  </View>
+                  <Text style={styles.taskTime}>
+                    {tSessions.length ? formatDuration(tSeconds) : task.plannedMinutes ? formatMinutes(task.plannedMinutes) : "—"}
+                  </Text>
+                </Pressable>
+              );
+            })
+          ) : (
+            <EmptyState title="No records on this date" text="No scheduled tasks, deadlines or recorded sessions on this date." />
+          )}
+
+          <Text style={styles.footnote}>
+            Recorded time is calculated from task sessions and attributed to the local date on which each session started.
+          </Text>
         </View>
-      </View>
-      <View className="mb-3 mt-5"><Text className="text-[10px] font-bold uppercase tracking-wider text-white/40">SELECTED DAY</Text><Text className="mt-1 text-lg font-bold text-[#e9edf5]">{dateFromKey(selected).toLocaleDateString(undefined,{weekday:"long",month:"long",day:"numeric",year:"numeric"})}</Text></View>
-      <View className="flex-row flex-wrap gap-2">
-        {[
-          {label:"Scheduled",value:selectedTasks.filter(t=>t.scheduledDate===selected).length,sub:`${plannedMinutes} min planned`,icon:"calendar-outline" as const},
-          {label:"Completed",value:completedOnDay.length,sub:"Completed on this date",icon:"checkmark-circle-outline" as const},
-          {label:"Recorded time",value:formatDuration(recordedSeconds),sub:`${selectedSessions.length} sessions`,icon:"time-outline" as const},
-          {label:"Deadlines",value:selectedTasks.filter(t=>t.dueDate===selected).length,sub:"Tasks due this day",icon:"flag-outline" as const},
-        ].map(item=><View key={item.label} className="w-[48%] rounded-xl border border-white/10 bg-[#111a27] p-3"><View className="flex-row items-center gap-2"><Ionicons name={item.icon} size={14} color="#5b91e8"/><Text className="text-[10px] text-white/50">{item.label}</Text></View><Text className="mt-2 text-xl font-bold text-[#e9edf5]">{item.value}</Text><Text className="mt-1 text-[10px] text-white/40">{item.sub}</Text></View>)}
-      </View>
-      <Text className="mb-3 mt-6 text-base font-bold text-[#e9edf5]">Tasks and sessions</Text>
-      {loading?<Text className="text-xs text-white/40">Loading local productivity data…</Text>:selectedTasks.length||selectedSessions.length||completedOnDay.length?<>
-        {selectedTasks.map(task=><View key={task.id} className="mb-2 flex-row items-center rounded-xl border border-white/10 bg-[#111a27] p-3"><View className="mr-3 h-2 w-2 rounded-full" style={{backgroundColor:task.status==="completed"?"#34d399":task.priority==="P1"?"#fb7185":"#5b91e8"}}/><View className="flex-1"><Text className="text-sm font-semibold text-[#e9edf5]">{task.title}</Text><Text className="mt-1 text-[10px] capitalize text-white/40">{task.scheduledDate===selected?"Scheduled":""}{task.dueDate===selected?" · Deadline":""} · {task.status.replace("_"," ")}</Text></View><Text className="text-[10px] text-white/40">{task.plannedMinutes||task.estimatedMinutes||0}m</Text></View>)}
-        {selectedSessions.map(session=><View key={session.id} className="mb-2 flex-row items-center justify-between rounded-xl border border-white/10 bg-[#111a27] p-3"><View className="flex-1"><Text className="text-sm font-semibold text-[#e9edf5]">{tasks.find(t=>t.id===session.taskId)?.title??"Task session"}</Text><Text className="mt-1 text-[10px] text-white/40">Session started {new Date(session.startedAt).toLocaleTimeString(undefined,{hour:"2-digit",minute:"2-digit"})}</Text></View><Text className="text-xs font-semibold text-[#5b91e8]">{formatDuration(session.elapsedSeconds)}</Text></View>)}
-        {completedOnDay.filter(t=>!selectedTasks.some(x=>x.id===t.id)).map(task=><View key={task.id} className="mb-2 rounded-xl border border-white/10 bg-[#111a27] p-3"><Text className="text-sm font-semibold text-[#e9edf5]">{task.title}</Text><Text className="mt-1 text-[10px] text-emerald-400">Completed on this date</Text></View>)}
-      </>:<Text className="rounded-xl border border-dashed border-white/15 p-5 text-center text-xs text-white/40">No scheduled tasks, deadlines, completions or recorded sessions for this date.</Text>}
-      <Text className="mt-4 text-[10px] leading-4 text-white/35">Recorded time is based on saved task sessions and their start dates. Active session time is not included in this historical summary.</Text>
-    </ScrollView>
-  </View>;
+      </ScrollView>
+    </View>
+  );
 }
+
+const styles = StyleSheet.create({
+  toolbar: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 14 },
+  navRow: { flexDirection: "row", alignItems: "center", gap: 6 },
+  weekRow: { flexDirection: "row", marginBottom: 6 },
+  weekLabel: { flex: 1, textAlign: "center", color: "#8292a7", fontSize: 10, fontWeight: "700" },
+  gridRow: { flexDirection: "row", gap: 4, marginBottom: 4 },
+  cellEmpty: { flex: 1, aspectRatio: 1 },
+  cell: { flex: 1, aspectRatio: 1, borderWidth: 1, borderColor: "#243449", borderRadius: 7, backgroundColor: "#101a27", padding: 5, justifyContent: "space-between" },
+  cellSelected: { borderColor: "#6a9ce0", backgroundColor: "#1a2c43" },
+  dayNum: { color: "#dce5f1", fontSize: 11, fontWeight: "700" },
+  dayToday: { color: "#9fc4ff" },
+  dotsRow: { flexDirection: "row", flexWrap: "wrap", gap: 3 },
+  indDot: { width: 5, height: 5, borderRadius: 3 },
+  legend: { flexDirection: "row", flexWrap: "wrap", gap: 12, marginTop: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: "#222f41" },
+  legendItem: { flexDirection: "row", alignItems: "center", gap: 5 },
+  legendSq: { width: 7, height: 7, borderRadius: 2 },
+  legendText: { color: "#8292a7", fontSize: 10 },
+  dayHead: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 12 },
+  dayStatGrid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  dayStat: { width: "48%", padding: 11, borderRadius: 9, backgroundColor: colors.panelElevated, borderWidth: 1, borderColor: "#2a3a50" },
+  dayStatLabel: { color: "#8fa0b6", fontSize: 10 },
+  dayStatVal: { color: colors.text, fontSize: 17, fontWeight: "700", marginTop: 5, fontVariant: ["tabular-nums"] },
+  dayStatSub: { color: "#7e8ea4", fontSize: 10, marginTop: 3 },
+  listHead: { flexDirection: "row", justifyContent: "space-between", marginTop: 16, paddingBottom: 8, borderBottomWidth: 1, borderBottomColor: "#26354a" },
+  listHeadTitle: { color: colors.text, fontSize: 12, fontWeight: "700" },
+  listHeadCount: { color: "#8292a7", fontSize: 11 },
+  taskRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: "#243246" },
+  prioDot: { width: 7, height: 7, borderRadius: 4 },
+  taskTitle: { color: "#dbe5f2", fontSize: 12, fontWeight: "600" },
+  taskSub: { color: "#8292a7", fontSize: 10, marginTop: 2 },
+  taskTime: { color: "#b7c9df", fontSize: 11, fontVariant: ["tabular-nums"] },
+  footnote: { color: "#72849b", fontSize: 10, lineHeight: 15, marginTop: 12 },
+});
