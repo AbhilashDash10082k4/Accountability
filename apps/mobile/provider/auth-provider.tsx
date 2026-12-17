@@ -42,6 +42,11 @@ export default function AuthProvider({ children }: PropsWithChildren) {
           .eq("id", claims.sub)
           .single();
 
+        if (error?.code === "PGRST205") {
+          // Optional profiles table is not provisioned in every deployment.
+          if (!cancelled) setProfile(null);
+          return;
+        }
         if (error) throw error;
         if (!cancelled) setProfile(data);
       } catch (error) {
