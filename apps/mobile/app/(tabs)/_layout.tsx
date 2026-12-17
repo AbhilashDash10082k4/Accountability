@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 const SURFACE = "rgba(5, 20, 36, 0.96)";
 const BORDER = "rgba(255,255,255,0.10)";
-const ACTIVE = "#44e2cd";
+const ACTIVE = "#5b91e8";
 const INACTIVE = "rgba(198,198,203,0.55)";
 
 export default function TabLayout() {
