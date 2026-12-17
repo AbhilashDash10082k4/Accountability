@@ -120,7 +120,7 @@ export default function GoogleCalendarComponent() {
   }, [moveTask]);
 
   return (
-    <SafeAreaView className="flex-1 bg-[#051424]" edges={["top"]}>
+    <SafeAreaView className="flex-1 bg-[#0b1018]" edges={["top"]}>
       <Stack.Screen
         options={{
           headerShown: false,
@@ -128,12 +128,12 @@ export default function GoogleCalendarComponent() {
         }}
       />
 
-      <View className="mx-4 mb-2 mt-1 flex-row rounded-xl border border-white/10 bg-[#0b1c2e] p-1">
-        <Pressable onPress={() => setShowAnalytics(false)} className={`flex-1 items-center rounded-lg py-2 ${!showAnalytics ? "bg-[#44e2cd]" : ""}`}>
-          <View className="flex-row items-center gap-1.5"><Ionicons name="calendar-outline" size={14} color={!showAnalytics ? "#051424" : "#9aabc0"}/><Text className={`text-xs font-semibold ${!showAnalytics ? "text-[#051424]" : "text-white/55"}`}>Schedule</Text></View>
+      <View className="mx-4 mb-2 mt-1 flex-row rounded-xl border border-white/10 bg-[#111a27] p-1">
+        <Pressable onPress={() => setShowAnalytics(false)} className={`flex-1 items-center rounded-lg py-2 ${!showAnalytics ? "bg-[#5b91e8]" : ""}`}>
+          <View className="flex-row items-center gap-1.5"><Ionicons name="calendar-outline" size={14} color={!showAnalytics ? "#0b1018" : "#9ba8bb"}/><Text className={`text-xs font-semibold ${!showAnalytics ? "text-[#0b1018]" : "text-white/55"}`}>Schedule</Text></View>
         </Pressable>
-        <Pressable onPress={() => setShowAnalytics(true)} className={`flex-1 items-center rounded-lg py-2 ${showAnalytics ? "bg-[#44e2cd]" : ""}`}>
-          <View className="flex-row items-center gap-1.5"><Ionicons name="stats-chart-outline" size={14} color={showAnalytics ? "#051424" : "#9aabc0"}/><Text className={`text-xs font-semibold ${showAnalytics ? "text-[#051424]" : "text-white/55"}`}>Analytics</Text></View>
+        <Pressable onPress={() => setShowAnalytics(true)} className={`flex-1 items-center rounded-lg py-2 ${showAnalytics ? "bg-[#5b91e8]" : ""}`}>
+          <View className="flex-row items-center gap-1.5"><Ionicons name="stats-chart-outline" size={14} color={showAnalytics ? "#0b1018" : "#9ba8bb"}/><Text className={`text-xs font-semibold ${showAnalytics ? "text-[#0b1018]" : "text-white/55"}`}>Analytics</Text></View>
         </Pressable>
       </View>
 
@@ -194,7 +194,7 @@ export default function GoogleCalendarComponent() {
           }}
           className="absolute bottom-6 right-6 w-14 h-14 bg-[#f59e0b] rounded-[20px] items-center justify-center z-[40] shadow-lg shadow-black/40"
         >
-          <Ionicons name="add" size={32} color="#051424" />
+          <Ionicons name="add" size={32} color="#0b1018" />
         </Pressable>
       )}
       </>}
