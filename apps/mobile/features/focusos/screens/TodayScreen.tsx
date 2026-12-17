@@ -169,33 +169,33 @@ export default function TodayScreen() {
     : "Not configured";
 
   if (loading) {
-    return <View className="flex-1 items-center justify-center bg-[#051424]"><ActivityIndicator color="#44e2cd" /></View>;
+    return <View className="flex-1 items-center justify-center bg-[#0b1018]"><ActivityIndicator color="#5b91e8" /></View>;
   }
 
   return (
-    <View className="flex-1 bg-[#051424]">
+    <View className="flex-1 bg-[#0b1018]">
       <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 110 }}>
-        <Text className="text-[10px] font-bold uppercase tracking-[2px] text-[#44e2cd]">FOCUSOS · DAILY OVERVIEW</Text>
-        <Text className="mt-1 text-2xl font-bold text-[#d4e4fa]">Today</Text>
+        <Text className="text-[10px] font-bold uppercase tracking-[2px] text-[#5b91e8]">FOCUSOS · DAILY OVERVIEW</Text>
+        <Text className="mt-1 text-2xl font-bold text-[#e9edf5]">Today</Text>
         <Text className="mt-1 text-xs text-white/45">{new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}</Text>
         {error || blocker.error ? <Text className="mt-3 text-xs text-rose-400">{error ?? blocker.error}</Text> : null}
 
         <View className="mt-5 flex-row gap-2">
           {[{ label: "Scheduled", value: dayTasks.length }, { label: "Completed", value: completed }, { label: "Remaining", value: dayTasks.length - completed }].map((item) => (
-            <View key={item.label} className="flex-1 rounded-xl border border-white/10 bg-[#0b1c2e] p-3">
+            <View key={item.label} className="flex-1 rounded-xl border border-white/10 bg-[#111a27] p-3">
               <Text className="text-[10px] text-white/45">{item.label}</Text>
-              <Text className="mt-1 text-xl font-bold text-[#d4e4fa]">{item.value}</Text>
+              <Text className="mt-1 text-xl font-bold text-[#e9edf5]">{item.value}</Text>
             </View>
           ))}
         </View>
 
-        <View className="mt-5 rounded-2xl border border-white/10 bg-[#0b1c2e] p-4">
+        <View className="mt-5 rounded-2xl border border-white/10 bg-[#111a27] p-4">
           <View className="flex-row items-center justify-between">
             <View className="flex-1 pr-3">
-              <Text className="text-base font-bold text-[#d4e4fa]">App blocking</Text>
+              <Text className="text-base font-bold text-[#e9edf5]">App blocking</Text>
               <Text className="mt-1 text-xs text-white/50">{policyLabel}</Text>
             </View>
-            <Ionicons name="shield-checkmark-outline" size={24} color={blocker.policy?.status === "active" ? "#fb7185" : "#44e2cd"} />
+            <Ionicons name="shield-checkmark-outline" size={24} color={blocker.policy?.status === "active" ? "#fb7185" : "#5b91e8"} />
           </View>
           <Text className="mt-3 text-xs leading-5 text-white/55">
             {blocker.policy?.status === "active"
@@ -205,13 +205,13 @@ export default function TodayScreen() {
           <Pressable
             onPress={openPicker}
             disabled={blocker.policy?.status === "active"}
-            className="mt-4 flex-row items-center justify-between rounded-xl border border-[#44e2cd]/25 bg-[#44e2cd]/10 p-3"
+            className="mt-4 flex-row items-center justify-between rounded-xl border border-[#5b91e8]/25 bg-[#5b91e8]/10 p-3"
           >
             <View>
-              <Text className="text-sm font-semibold text-[#44e2cd]">{blocker.policy?.selectedAppIds.length ? "Change selected apps" : "Select apps to block"}</Text>
+              <Text className="text-sm font-semibold text-[#5b91e8]">{blocker.policy?.selectedAppIds.length ? "Change selected apps" : "Select apps to block"}</Text>
               <Text className="mt-1 text-[11px] text-white/45">{blocker.policy?.selectedAppIds.length ?? 0} apps selected</Text>
             </View>
-            <Ionicons name="chevron-forward" size={18} color="#44e2cd" />
+            <Ionicons name="chevron-forward" size={18} color="#5b91e8" />
           </Pressable>
           {Platform.OS === "android" ? (
             <View className="mt-4 gap-2">
@@ -231,20 +231,20 @@ export default function TodayScreen() {
         </View>
 
         <View className="mb-3 mt-6 flex-row items-center justify-between">
-          <Text className="text-base font-bold text-[#d4e4fa]">Today's tasks</Text>
-          <View className="flex-row items-center gap-4"><Pressable onPress={() => setCreateVisible(true)}><Ionicons name="add-circle-outline" size={22} color="#44e2cd" /></Pressable><Pressable onPress={() => void refresh()}><Ionicons name="refresh" size={18} color="#44e2cd" /></Pressable></View>
+          <Text className="text-base font-bold text-[#e9edf5]">Today's tasks</Text>
+          <View className="flex-row items-center gap-4"><Pressable onPress={() => setCreateVisible(true)}><Ionicons name="add-circle-outline" size={22} color="#5b91e8" /></Pressable><Pressable onPress={() => void refresh()}><Ionicons name="refresh" size={18} color="#5b91e8" /></Pressable></View>
         </View>
         {dayTasks.length ? dayTasks.map((task) => (
-          <View key={task.id} className="mb-2 flex-row items-center rounded-xl border border-white/10 bg-[#0b1c2e] p-4">
+          <View key={task.id} className="mb-2 flex-row items-center rounded-xl border border-white/10 bg-[#111a27] p-4">
             <Pressable onPress={() => void markCompleted(task)} className="flex-1 flex-row items-center">
-            <Ionicons name={task.status === "completed" ? "checkmark-circle" : "ellipse-outline"} size={21} color={task.status === "completed" ? "#44e2cd" : "#8ca0b8"} />
+            <Ionicons name={task.status === "completed" ? "checkmark-circle" : "ellipse-outline"} size={21} color={task.status === "completed" ? "#5b91e8" : "#8ca0b8"} />
             <View className="ml-3 flex-1">
-              <Text className={task.status === "completed" ? "text-sm font-semibold text-white/40 line-through" : "text-sm font-semibold text-[#d4e4fa]"}>{task.title}</Text>
+              <Text className={task.status === "completed" ? "text-sm font-semibold text-white/40 line-through" : "text-sm font-semibold text-[#e9edf5]"}>{task.title}</Text>
               <Text className="mt-1 text-[11px] text-white/45">{task.scheduledStart ?? "No start time"}{task.scheduledEnd ? ` – ${task.scheduledEnd}` : ""} · {task.plannedMinutes} min</Text>
             </View>
             <Text className="text-[10px] text-white/40">{task.status === "completed" ? "Undo" : "Complete"}</Text>
             </Pressable>
-            <Pressable onPress={() => openEditTask(task)} className="ml-3 p-1"><Ionicons name="create-outline" size={18} color="#44e2cd" /></Pressable>
+            <Pressable onPress={() => openEditTask(task)} className="ml-3 p-1"><Ionicons name="create-outline" size={18} color="#5b91e8" /></Pressable>
             <Pressable onPress={() => removeTask(task)} className="ml-2 p-1"><Ionicons name="trash-outline" size={18} color="#fb7185" /></Pressable>
           </View>
         )) : (
@@ -256,28 +256,28 @@ export default function TodayScreen() {
         <View className="flex-1 justify-end bg-black/60">
           <View className="max-h-[82%] rounded-t-3xl border-t border-white/10 bg-[#071a2b] p-5">
             <View className="mb-4 flex-row items-center justify-between">
-              <View><Text className="text-lg font-bold text-[#d4e4fa]">Choose distracting apps</Text><Text className="mt-1 text-xs text-white/45">{selectedIds.length} selected</Text></View>
-              <Pressable onPress={() => setPickerVisible(false)}><Ionicons name="close" size={24} color="#d4e4fa" /></Pressable>
+              <View><Text className="text-lg font-bold text-[#e9edf5]">Choose distracting apps</Text><Text className="mt-1 text-xs text-white/45">{selectedIds.length} selected</Text></View>
+              <Pressable onPress={() => setPickerVisible(false)}><Ionicons name="close" size={24} color="#e9edf5" /></Pressable>
             </View>
             <ScrollView>
               {apps.map((app) => (
                 <Pressable key={app.packageName} onPress={() => toggleApp(app.packageName)} className="mb-2 flex-row items-center justify-between rounded-xl bg-white/5 p-3">
-                  <View className="flex-1 pr-3"><Text className="text-sm font-medium text-[#d4e4fa]">{app.name}</Text><Text className="mt-1 text-[10px] text-white/35">{app.packageName}</Text></View>
-                  <Ionicons name={selectedIds.includes(app.packageName) ? "checkbox" : "square-outline"} size={22} color={selectedIds.includes(app.packageName) ? "#44e2cd" : "#64748b"} />
+                  <View className="flex-1 pr-3"><Text className="text-sm font-medium text-[#e9edf5]">{app.name}</Text><Text className="mt-1 text-[10px] text-white/35">{app.packageName}</Text></View>
+                  <Ionicons name={selectedIds.includes(app.packageName) ? "checkbox" : "square-outline"} size={22} color={selectedIds.includes(app.packageName) ? "#5b91e8" : "#64748b"} />
                 </Pressable>
               ))}
               {apps.length === 0 ? <Text className="py-8 text-center text-sm text-white/45">No launchable apps found. Rebuild the Android development client and check app visibility settings.</Text> : null}
             </ScrollView>
-            <Pressable onPress={() => void saveApps()} disabled={saving} className="mt-4 items-center rounded-xl bg-[#44e2cd] p-4" style={{ opacity: saving ? 0.45 : 1 }}>
-              <Text className="font-bold text-[#051424]">{saving ? "Saving…" : "Save selection"}</Text>
+            <Pressable onPress={() => void saveApps()} disabled={saving} className="mt-4 items-center rounded-xl bg-[#5b91e8] p-4" style={{ opacity: saving ? 0.45 : 1 }}>
+              <Text className="font-bold text-[#0b1018]">{saving ? "Saving…" : "Save selection"}</Text>
             </Pressable>
           </View>
         </View>
       </Modal>
       <Modal visible={createVisible} transparent animationType="fade" onRequestClose={() => setCreateVisible(false)}>
         <View className="flex-1 justify-center bg-black/60 px-5">
-          <View className="rounded-2xl border border-white/10 bg-[#0b1c2e] p-5">
-            <Text className="text-lg font-bold text-[#d4e4fa]">{editingTask ? "Edit scheduled task" : "Schedule a task"}</Text>
+          <View className="rounded-2xl border border-white/10 bg-[#111a27] p-5">
+            <Text className="text-lg font-bold text-[#e9edf5]">{editingTask ? "Edit scheduled task" : "Schedule a task"}</Text>
             <TextInput value={taskTitle} onChangeText={setTaskTitle} placeholder="Task title" placeholderTextColor="#64748b" className="mt-4 rounded-xl border border-white/10 bg-white/5 px-3 py-3 text-sm text-white" />
             <View className="mt-3 flex-row gap-3">
               <View className="flex-1"><Text className="mb-1 text-xs text-white/50">Start · 24-hour</Text><TextInput value={taskStart} onChangeText={setTaskStart} keyboardType="numbers-and-punctuation" placeholder="09:00" placeholderTextColor="#64748b" className="rounded-xl border border-white/10 bg-white/5 px-3 py-3 text-sm text-white" /></View>
@@ -285,7 +285,7 @@ export default function TodayScreen() {
             </View>
             <View className="mt-5 flex-row gap-3">
               <Pressable onPress={() => { setCreateVisible(false); setEditingTask(null); setTaskTitle(""); }} className="flex-1 items-center rounded-xl bg-white/10 p-3"><Text className="font-semibold text-white">Cancel</Text></Pressable>
-              <Pressable onPress={() => void addTask()} className="flex-1 items-center rounded-xl bg-[#44e2cd] p-3"><Text className="font-bold text-[#051424]">{editingTask ? "Save changes" : "Add task"}</Text></Pressable>
+              <Pressable onPress={() => void addTask()} className="flex-1 items-center rounded-xl bg-[#5b91e8] p-3"><Text className="font-bold text-[#0b1018]">{editingTask ? "Save changes" : "Add task"}</Text></Pressable>
             </View>
           </View>
         </View>
