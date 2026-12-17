@@ -80,29 +80,29 @@ export default function AppBlockingScreen() {
   };
 
   if (dataLoading || blocker.loading) {
-    return <View className="flex-1 items-center justify-center bg-[#051424]"><ActivityIndicator color="#44e2cd" /></View>;
+    return <View className="flex-1 items-center justify-center bg-[#0b1018]"><ActivityIndicator color="#5b91e8" /></View>;
   }
 
   return (
-    <View className="flex-1 bg-[#051424]">
+    <View className="flex-1 bg-[#0b1018]">
       <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 110 }}>
-        <Text className="text-[10px] font-bold uppercase tracking-[2px] text-[#44e2cd]">FOCUSOS · ENFORCEMENT</Text>
-        <Text className="mt-1 text-2xl font-bold text-[#d4e4fa]">App Blocking</Text>
+        <Text className="text-[10px] font-bold uppercase tracking-[2px] text-[#5b91e8]">FOCUSOS · ENFORCEMENT</Text>
+        <Text className="mt-1 text-2xl font-bold text-[#e9edf5]">App Blocking</Text>
         <Text className="mt-1 text-xs leading-5 text-white/45">Choose distracting apps once. Blocking starts automatically at the first scheduled task and remains active until today's required tasks are complete.</Text>
 
         {(blocker.error) ? <Text className="mt-3 text-xs text-rose-400">{blocker.error}</Text> : null}
-        <View className="mt-5 rounded-2xl border border-white/10 bg-[#0b1c2e] p-4">
+        <View className="mt-5 rounded-2xl border border-white/10 bg-[#111a27] p-4">
           <View className="flex-row items-center justify-between">
             <View className="flex-1 pr-3">
               <Text className="text-xs font-bold uppercase tracking-wider text-white/45">Today's policy</Text>
-              <Text className="mt-2 text-lg font-bold text-[#d4e4fa]">{status}</Text>
+              <Text className="mt-2 text-lg font-bold text-[#e9edf5]">{status}</Text>
             </View>
-            <Ionicons name="shield-checkmark-outline" size={27} color={active ? "#fb7185" : "#44e2cd"} />
+            <Ionicons name="shield-checkmark-outline" size={27} color={active ? "#fb7185" : "#5b91e8"} />
           </View>
           <View className="mt-4 flex-row gap-2">
-            <View className="flex-1 rounded-xl bg-white/5 p-3"><Text className="text-[11px] text-white/45">Scheduled tasks</Text><Text className="mt-1 text-xl font-bold text-[#d4e4fa]">{blocker.todayTasks.length}</Text></View>
-            <View className="flex-1 rounded-xl bg-white/5 p-3"><Text className="text-[11px] text-white/45">Selected apps</Text><Text className="mt-1 text-xl font-bold text-[#d4e4fa]">{selectedIds.length}</Text></View>
-            <View className="flex-1 rounded-xl bg-white/5 p-3"><Text className="text-[11px] text-white/45">Remaining</Text><Text className="mt-1 text-xl font-bold text-[#d4e4fa]">{blocker.todayTasks.filter(task => task.status !== "completed").length}</Text></View>
+            <View className="flex-1 rounded-xl bg-white/5 p-3"><Text className="text-[11px] text-white/45">Scheduled tasks</Text><Text className="mt-1 text-xl font-bold text-[#e9edf5]">{blocker.todayTasks.length}</Text></View>
+            <View className="flex-1 rounded-xl bg-white/5 p-3"><Text className="text-[11px] text-white/45">Selected apps</Text><Text className="mt-1 text-xl font-bold text-[#e9edf5]">{selectedIds.length}</Text></View>
+            <View className="flex-1 rounded-xl bg-white/5 p-3"><Text className="text-[11px] text-white/45">Remaining</Text><Text className="mt-1 text-xl font-bold text-[#e9edf5]">{blocker.todayTasks.filter(task => task.status !== "completed").length}</Text></View>
           </View>
         </View>
 
@@ -113,42 +113,42 @@ export default function AppBlockingScreen() {
           </View>
         ) : (
           <>
-            <Text className="mb-3 mt-6 text-base font-bold text-[#d4e4fa]">Required Android permissions</Text>
+            <Text className="mb-3 mt-6 text-base font-bold text-[#e9edf5]">Required Android permissions</Text>
             {[
               { label: "Accessibility service", detail: "Detects when a selected app is opened.", enabled: accessibilityEnabled, kind: "accessibility" as const },
               { label: "Display over other apps", detail: "Allows the blocker screen to appear above selected apps.", enabled: overlayEnabled, kind: "overlay" as const },
             ].map(item => (
-              <View key={item.kind} className="mb-2 flex-row items-center rounded-xl border border-white/10 bg-[#0b1c2e] p-4">
-                <View className="flex-1 pr-3"><Text className="font-semibold text-[#d4e4fa]">{item.label}</Text><Text className="mt-1 text-xs text-white/45">{item.detail}</Text></View>
-                <Pressable onPress={() => void openPermission(item.kind)} className="rounded-lg bg-[#44e2cd]/15 px-3 py-2"><Text className="text-xs font-semibold text-[#44e2cd]">{item.enabled ? "Review" : "Enable"}</Text></Pressable>
+              <View key={item.kind} className="mb-2 flex-row items-center rounded-xl border border-white/10 bg-[#111a27] p-4">
+                <View className="flex-1 pr-3"><Text className="font-semibold text-[#e9edf5]">{item.label}</Text><Text className="mt-1 text-xs text-white/45">{item.detail}</Text></View>
+                <Pressable onPress={() => void openPermission(item.kind)} className="rounded-lg bg-[#5b91e8]/15 px-3 py-2"><Text className="text-xs font-semibold text-[#5b91e8]">{item.enabled ? "Review" : "Enable"}</Text></Pressable>
               </View>
             ))}
             {(!accessibilityEnabled || !overlayEnabled) ? <Text className="mt-1 text-xs leading-5 text-amber-200/80">Blocking cannot be relied on until both permissions are enabled. Android may allow the user to revoke these permissions later.</Text> : null}
 
             <View className="mb-3 mt-6 flex-row items-center justify-between">
-              <Text className="text-base font-bold text-[#d4e4fa]">Choose apps to block</Text>
+              <Text className="text-base font-bold text-[#e9edf5]">Choose apps to block</Text>
               <Text className="text-xs text-white/40">{selectedIds.length} selected</Text>
             </View>
             {apps.length ? apps.map(app => {
               const checked = selectedIds.includes(app.packageName);
               return (
-                <Pressable key={app.packageName} disabled={active} onPress={() => toggle(app.packageName)} className="mb-2 flex-row items-center rounded-xl border border-white/10 bg-[#0b1c2e] p-3">
-                  <View className={`mr-3 h-6 w-6 items-center justify-center rounded-md border ${checked ? "border-[#44e2cd] bg-[#44e2cd]" : "border-white/25 bg-white/5"}`}>
-                    {checked ? <Ionicons name="checkmark" size={16} color="#051424" /> : null}
+                <Pressable key={app.packageName} disabled={active} onPress={() => toggle(app.packageName)} className="mb-2 flex-row items-center rounded-xl border border-white/10 bg-[#111a27] p-3">
+                  <View className={`mr-3 h-6 w-6 items-center justify-center rounded-md border ${checked ? "border-[#5b91e8] bg-[#5b91e8]" : "border-white/25 bg-white/5"}`}>
+                    {checked ? <Ionicons name="checkmark" size={16} color="#0b1018" /> : null}
                   </View>
-                  <View className="flex-1"><Text className="font-medium text-[#d4e4fa]">{app.name}</Text><Text className="mt-0.5 text-[10px] text-white/35">{app.packageName}</Text></View>
+                  <View className="flex-1"><Text className="font-medium text-[#e9edf5]">{app.name}</Text><Text className="mt-0.5 text-[10px] text-white/35">{app.packageName}</Text></View>
                   {active ? <Ionicons name="lock-closed" size={15} color="#fb7185" /> : null}
                 </Pressable>
               );
             }) : <Text className="rounded-xl border border-dashed border-white/15 p-5 text-center text-xs text-white/45">No installed apps could be loaded. Check Android package-visibility configuration and native module availability.</Text>}
-            <Pressable disabled={saving || active} onPress={() => void save()} className={`mt-3 items-center rounded-xl p-4 ${active ? "bg-white/10" : "bg-[#44e2cd]"}`}>
-              {saving ? <ActivityIndicator color="#051424" /> : <Text className={`font-bold ${active ? "text-white/40" : "text-[#051424]"}`}>{active ? "Selection locked while blocking" : "Save blocked apps"}</Text>}
+            <Pressable disabled={saving || active} onPress={() => void save()} className={`mt-3 items-center rounded-xl p-4 ${active ? "bg-white/10" : "bg-[#5b91e8]"}`}>
+              {saving ? <ActivityIndicator color="#0b1018" /> : <Text className={`font-bold ${active ? "text-white/40" : "text-[#0b1018]"}`}>{active ? "Selection locked while blocking" : "Save blocked apps"}</Text>}
             </Pressable>
             {active ? <Text className="mt-2 text-center text-[11px] text-white/40">App selection stays locked until all required tasks for today are complete.</Text> : null}
           </>
         )}
         <Pressable onPress={() => void blocker.refresh()} className="mt-5 flex-row items-center justify-center gap-2 p-3">
-          <Ionicons name="refresh" size={15} color="#44e2cd" /><Text className="text-xs font-semibold text-[#44e2cd]">Refresh enforcement status</Text>
+          <Ionicons name="refresh" size={15} color="#5b91e8" /><Text className="text-xs font-semibold text-[#5b91e8]">Refresh enforcement status</Text>
         </Pressable>
       </ScrollView>
     </View>
