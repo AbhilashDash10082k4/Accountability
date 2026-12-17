@@ -12,6 +12,7 @@ import {
   View,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { useRouter } from "expo-router";
 import { useFocusOSData } from "../hooks/useFocusOSData";
 import { useAppBlocking } from "../hooks/useAppBlocking";
 
@@ -23,6 +24,7 @@ function todayKey() {
 type InstalledApp = { name: string; packageName: string };
 
 export default function TodayScreen() {
+  const router = useRouter();
   const { tasks, loading, error, userId, updateTaskStatus, updateTask, deleteTask, createTask, refresh } = useFocusOSData();
   const blocker = useAppBlocking(userId, tasks);
   const [apps, setApps] = useState<InstalledApp[]>([]);
@@ -175,8 +177,7 @@ export default function TodayScreen() {
   return (
     <View className="flex-1 bg-[#0b1018]">
       <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 110 }}>
-        <Text className="text-[10px] font-bold uppercase tracking-[2px] text-[#5b91e8]">FOCUSOS · DAILY OVERVIEW</Text>
-        <Text className="mt-1 text-2xl font-bold text-[#e9edf5]">Today</Text>
+        <View className="flex-row items-start justify-between"><View><Text className="text-[10px] font-bold uppercase tracking-[2px] text-[#5b91e8]">FOCUSOS · DAILY OVERVIEW</Text><Text className="mt-1 text-2xl font-bold text-[#e9edf5]">Today</Text></View><Pressable onPress={() => router.push("/(tabs)/analytics")} className="flex-row items-center rounded-xl border border-white/10 bg-[#111a27] px-3 py-2"><Ionicons name="stats-chart-outline" size={16} color="#5b91e8" /><Text className="ml-2 text-xs font-semibold text-[#5b91e8]">Insights</Text></Pressable></View>
         <Text className="mt-1 text-xs text-white/45">{new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}</Text>
         {error || blocker.error ? <Text className="mt-3 text-xs text-rose-400">{error ?? blocker.error}</Text> : null}
 
