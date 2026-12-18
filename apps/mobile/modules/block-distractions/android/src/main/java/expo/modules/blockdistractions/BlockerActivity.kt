@@ -32,7 +32,7 @@ class BlockerActivity : Activity() {
             }
             
             val subtitleText = TextView(this@BlockerActivity).apply {
-                text = "Complete your pending tasks to unlock:"
+                text = "Complete your pending tasks in FocusOS to unlock:"
                 textSize = 16f
                 setTextColor(0xFFA4C4EA.toInt())
                 gravity = Gravity.CENTER
@@ -48,7 +48,7 @@ class BlockerActivity : Activity() {
             }
             
             val submitButton = Button(this@BlockerActivity).apply {
-                text = "Submit Proof"
+                text = "Open FocusOS"
                 setTextColor(0xFF051424.toInt()) // Dark text
                 setBackgroundColor(0xFF44E2CD.toInt()) // Cyan button
                 setOnClickListener {

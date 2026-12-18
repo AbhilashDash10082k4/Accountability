@@ -17,6 +17,10 @@ export function openAccessibilitySettings(): void {
   return BlockDistractionsModule.openAccessibilitySettings();
 }
 
+export function hasAccessibilityPermission(): boolean {
+  return BlockDistractionsModule.hasAccessibilityPermission();
+}
+
 export function hasOverlayPermission(): boolean {
   return BlockDistractionsModule.hasOverlayPermission();
 }
@@ -27,6 +31,14 @@ export function openOverlaySettings(): void {
 
 export function setBlockedApps(apps: string[]): void {
   return BlockDistractionsModule.setBlockedApps(apps);
+}
+
+export function scheduleBlockActivation(triggerAtMillis: number, policyDate: string, apps: string[], tasks: string): boolean {
+  return BlockDistractionsModule.scheduleBlockActivation(triggerAtMillis, policyDate, apps, tasks);
+}
+
+export function cancelBlockActivation(): boolean {
+  return BlockDistractionsModule.cancelBlockActivation();
 }
 
 export function getBlockedApps(): string[] {

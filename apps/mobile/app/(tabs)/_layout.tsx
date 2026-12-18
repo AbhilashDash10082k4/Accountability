@@ -1,130 +1,84 @@
-/**tab bar definition and all the screens — matches Stitch Tasks design */
 import { Tabs } from "expo-router";
-import { Platform } from "react-native";
+import { Platform, View } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useEffect } from "react";
-import { useTaskStore } from "@/features/calendar/store/calendar-store";
+import { FocusOSProvider, useFocusOS } from "@/features/focusos/context/FocusOSContext";
+import { SessionDock } from "@/features/focusos/components/DesktopPrimitives";
+import { GoalFormModal, ProjectFormModal, SyncSettingsModal } from "@/features/focusos/components/EntityFormModals";
+import { TaskFormModal } from "@/features/focusos/components/TaskFormModal";
+import { colors } from "@/features/focusos/theme";
 
-const SURFACE_60 = "rgba(5, 20, 36, 0.92)";
-const BORDER = "rgba(255,255,255,0.10)";
-const ACTIVE_TINT = "#44e2cd"; // secondary
-const INACTIVE_TINT = "rgba(198,198,203,0.55)"; // on-surface-variant/55
+function TabShell() {
+  const insets = useSafeAreaInsets();
+  const bottomPadding = insets.bottom > 0 ? insets.bottom : Platform.OS === "ios" ? 24 : 8;
+  const { activeSession, sessionElapsed, tasks, changeSessionState } = useFocusOS();
 
-type TabIconProps = {
-  name: React.ComponentProps<typeof MaterialCommunityIcons>["name"];
-  color: string;
-  size?: number;
-  fill?: boolean;
-};
+  return (
+    <View style={{ flex: 1, backgroundColor: colors.bg }}>
+      <View style={{ flex: 1 }}>
+        <Tabs
+          screenOptions={{
+            headerShown: false,
+            tabBarActiveTintColor: colors.accent,
+            tabBarInactiveTintColor: "rgba(198,198,203,0.58)",
+            tabBarLabelStyle: {
+              fontSize: 10,
+              fontWeight: "600",
+              letterSpacing: 0.1,
+              marginTop: 2,
+            },
+            tabBarItemStyle: { flex: 1, minWidth: 0, paddingHorizontal: 0 },
+            tabBarStyle: {
+              backgroundColor: colors.sidebar,
+              borderTopColor: colors.borderSubtle,
+              borderTopWidth: 1,
+              height: 62 + bottomPadding,
+              paddingBottom: bottomPadding,
+              paddingTop: 7,
+              elevation: 0,
+              shadowOpacity: 0,
+            },
+          }}
+        >
+          <Tabs.Screen name="index" options={{ title: "Overview", tabBarIcon: ({ color, focused }) => <MaterialCommunityIcons name={focused ? "view-dashboard" : "view-dashboard-outline"} size={22} color={color} /> }} />
+          <Tabs.Screen name="planner" options={{ title: "Planner", tabBarIcon: ({ color, focused }) => <MaterialCommunityIcons name={focused ? "calendar-clock" : "calendar-clock-outline"} size={22} color={color} /> }} />
+          <Tabs.Screen name="projects" options={{ title: "Projects", tabBarIcon: ({ color, focused }) => <MaterialCommunityIcons name={focused ? "folder" : "folder-outline"} size={22} color={color} /> }} />
+          <Tabs.Screen name="goals" options={{ title: "Goals", tabBarIcon: ({ color, focused }) => <MaterialCommunityIcons name={focused ? "flag" : "flag-outline"} size={22} color={color} /> }} />
+          <Tabs.Screen name="calendar" options={{ title: "Calendar", tabBarIcon: ({ color, focused }) => <MaterialCommunityIcons name={focused ? "calendar-month" : "calendar-month-outline"} size={22} color={color} /> }} />
 
-function TabIcon({ name, color, size = 24, fill = false }: TabIconProps) {
-  return <MaterialCommunityIcons name={name} size={size} color={color} />;
+          <Tabs.Screen name="tasks" options={{ href: null }} />
+          <Tabs.Screen name="analytics" options={{ href: null }} />
+          <Tabs.Screen name="app-blocking" options={{ href: null }} />
+          <Tabs.Screen name="profile" options={{ href: null }} />
+          <Tabs.Screen name="habits" options={{ href: null }} />
+        </Tabs>
+
+        {activeSession ? (
+          <View style={{ position: "absolute", left: 0, right: 0, bottom: 64 + bottomPadding }}>
+            <SessionDock
+              session={activeSession}
+              taskTitle={tasks.find((t) => t.id === activeSession.taskId)?.title ?? "Focus session"}
+              elapsed={sessionElapsed}
+              onPause={() => void changeSessionState(activeSession, "pause")}
+              onResume={() => void changeSessionState(activeSession, "resume")}
+              onFinish={() => void changeSessionState(activeSession, "finish")}
+            />
+          </View>
+        ) : null}
+      </View>
+
+      <GoalFormModal />
+      <ProjectFormModal />
+      <TaskFormModal />
+      <SyncSettingsModal />
+    </View>
+  );
 }
 
 export default function TabLayout() {
-  const insets = useSafeAreaInsets();
-  const bottomPadding =
-    insets.bottom > 0 ? insets.bottom : Platform.OS === "ios" ? 24 : 8;
-  const tabBarHeight = 56 + bottomPadding;
-
-  const fetchTasks = useTaskStore((state) => state.fetchTasks);
-
-  useEffect(() => {
-    fetchTasks();
-  }, [fetchTasks]);
-
   return (
-    <Tabs
-      screenOptions={{
-        headerShown: false,
-        tabBarActiveTintColor: ACTIVE_TINT,
-        tabBarInactiveTintColor: INACTIVE_TINT,
-        tabBarShowLabel: true,
-        tabBarLabelStyle: {
-          fontFamily: "Geist-Regular",
-          fontSize: 11,
-          fontWeight: "500",
-          letterSpacing: 0.4,
-          marginTop: 2,
-        },
-        tabBarStyle: {
-          backgroundColor: SURFACE_60,
-          borderTopColor: BORDER,
-          borderTopWidth: 1,
-          height: tabBarHeight,
-          paddingBottom: bottomPadding,
-          paddingTop: 8,
-          elevation: 0,
-          shadowColor: "#000",
-          shadowOffset: { width: 0, height: -8 },
-          shadowOpacity: 0.15,
-          shadowRadius: 24,
-        },
-      }}
-    >
-      <Tabs.Screen
-        name="index"
-        options={{
-          title: "Calendar",
-          tabBarIcon: ({ color, focused }) => (
-            <TabIcon
-              name={focused ? "calendar-month" : "calendar-month-outline"}
-              color={color}
-            />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="habits"
-        options={{
-          href: null,
-        }}
-      />
-      <Tabs.Screen
-        name="tasks"
-        options={{
-          title: "Tasks",
-          tabBarIcon: ({ color, focused }) => (
-            <TabIcon
-              name={focused ? "check-circle" : "check-circle-outline"}
-              color={color}
-              size={26}
-            />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="analytics"
-        options={{
-          title: "Analytics",
-          tabBarIcon: ({ color, focused }) => (
-            <TabIcon
-              name={focused ? "chart-line" : "chart-line"}
-              color={color}
-            />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="profile"
-        options={{
-          title: "Profile",
-          tabBarIcon: ({ color, focused }) => (
-            <TabIcon
-              name={focused ? "account-circle" : "account-circle-outline"}
-              color={color}
-            />
-          ),
-        }}
-      />
-      {/* Hide old calendar tab from nav — still accessible via route if needed */}
-      <Tabs.Screen
-        name="calendar"
-        options={{
-          href: null,
-        }}
-      />
-    </Tabs>
+    <FocusOSProvider>
+      <TabShell />
+    </FocusOSProvider>
   );
 }

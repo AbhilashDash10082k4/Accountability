@@ -40,6 +40,31 @@ const withAppBlocker = (config) => {
       });
     }
 
+    // Add scheduled activation receiver. The existing accessibility service
+    // remains responsible for enforcing the block when a selected app is opened.
+    if (!mainApplication.receiver) {
+      mainApplication.receiver = [];
+    }
+    const hasActivationReceiver = mainApplication.receiver.some(
+      (r) => r.$['android:name'] === 'expo.modules.blockdistractions.AppBlockActivationReceiver'
+    );
+    if (!hasActivationReceiver) {
+      mainApplication.receiver.push({
+        $: {
+          'android:name': 'expo.modules.blockdistractions.AppBlockActivationReceiver',
+          'android:enabled': 'true',
+          'android:exported': 'false'
+        }
+      });
+    }
+
+    const hasBootReceiver = mainApplication.receiver.some(
+      (r) => r.$['android:name'] === 'expo.modules.blockdistractions.AppBlockBootReceiver'
+    );
+    if (!hasBootReceiver) {
+      mainApplication.receiver.push({ $: { 'android:name': 'expo.modules.blockdistractions.AppBlockBootReceiver', 'android:enabled': 'true', 'android:exported': 'false' }, 'intent-filter': [{ action: [{ $: { 'android:name': 'android.intent.action.BOOT_COMPLETED' } }] }] });
+    }
+
     // Add Blocker Activity
     if (!mainApplication.activity) {
       mainApplication.activity = [];
@@ -67,7 +92,8 @@ const withAppBlocker = (config) => {
     
     const requiredPermissions = [
       'android.permission.SYSTEM_ALERT_WINDOW',
-      'android.permission.QUERY_ALL_PACKAGES'
+      'android.permission.QUERY_ALL_PACKAGES',
+      'android.permission.RECEIVE_BOOT_COMPLETED'
     ];
     
     requiredPermissions.forEach((perm) => {

@@ -1,12 +1,7 @@
 import React from "react";
 import { Stack } from "expo-router";
-import GoogleCalendarComponent from "@/features/calendar/CalendarScreen";
+import TodayScreen from "@/features/focusos/screens/TodayScreen";
 
-export default function CalendarHomeScreen() {
-  return (
-    <>
-      <Stack.Screen options={{ headerShown: false }} />
-      <GoogleCalendarComponent />
-    </>
-  );
+export default function TodayRoute() {
+  return <><Stack.Screen options={{headerShown:false}}/><TodayScreen/></>;
 }

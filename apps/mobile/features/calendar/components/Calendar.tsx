@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Stack, useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { BackHandler, Pressable, View } from "react-native";
+import { BackHandler, Pressable, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { months } from "@/constants/months";
 import { useTaskStore } from "../store/calendar-store";
@@ -10,6 +10,7 @@ import { toDateKey } from "../utils/date-utils";
 import CalendarHeader from "./CalendarHeader";
 import HourlyView from "./HourlyView";
 import MonthView from "./MonthView";
+import CalendarAnalytics from "./CalendarAnalytics";
 
 /** Root calendar component. Manages view mode, date navigation, and task store wiring. */
 export default function GoogleCalendarComponent() {
@@ -33,6 +34,7 @@ export default function GoogleCalendarComponent() {
   const [draftStart, setDraftStart] = useState<number | null>(null);
   const [draftEnd, setDraftEnd] = useState<number | null>(null);
   const [isDragging, setIsDragging] = useState(false);
+  const [showAnalytics, setShowAnalytics] = useState(false);
 
   const selectedDate = useMemo(
     () => new Date(selectedDateKey + "T00:00:00"),
@@ -92,6 +94,7 @@ export default function GoogleCalendarComponent() {
     setDraftEnd(null);
     setSelectedDate(date);
     setViewMode("day");
+    router.push({ pathname: "/day-analytics", params: { date: toDateKey(date) } });
   };
 
   // Filter tasks for the selected day (for hourly view)
@@ -117,7 +120,7 @@ export default function GoogleCalendarComponent() {
   }, [moveTask]);
 
   return (
-    <SafeAreaView className="flex-1 bg-[#051424]" edges={["top"]}>
+    <SafeAreaView className="flex-1 bg-[#0b1018]" edges={["top"]}>
       <Stack.Screen
         options={{
           headerShown: false,
@@ -125,6 +128,16 @@ export default function GoogleCalendarComponent() {
         }}
       />
 
+      <View className="mx-4 mb-2 mt-1 flex-row rounded-xl border border-white/10 bg-[#111a27] p-1">
+        <Pressable onPress={() => setShowAnalytics(false)} className={`flex-1 items-center rounded-lg py-2 ${!showAnalytics ? "bg-[#5b91e8]" : ""}`}>
+          <View className="flex-row items-center gap-1.5"><Ionicons name="calendar-outline" size={14} color={!showAnalytics ? "#0b1018" : "#9ba8bb"}/><Text className={`text-xs font-semibold ${!showAnalytics ? "text-[#0b1018]" : "text-white/55"}`}>Schedule</Text></View>
+        </Pressable>
+        <Pressable onPress={() => setShowAnalytics(true)} className={`flex-1 items-center rounded-lg py-2 ${showAnalytics ? "bg-[#5b91e8]" : ""}`}>
+          <View className="flex-row items-center gap-1.5"><Ionicons name="stats-chart-outline" size={14} color={showAnalytics ? "#0b1018" : "#9ba8bb"}/><Text className={`text-xs font-semibold ${showAnalytics ? "text-[#0b1018]" : "text-white/55"}`}>Analytics</Text></View>
+        </Pressable>
+      </View>
+
+      {showAnalytics ? <CalendarAnalytics /> : <>
       {/* Header */}
       <CalendarHeader
         currentMonthName={months[currentDate.getMonth()]}
@@ -181,9 +194,10 @@ export default function GoogleCalendarComponent() {
           }}
           className="absolute bottom-6 right-6 w-14 h-14 bg-[#f59e0b] rounded-[20px] items-center justify-center z-[40] shadow-lg shadow-black/40"
         >
-          <Ionicons name="add" size={32} color="#051424" />
+          <Ionicons name="add" size={32} color="#0b1018" />
         </Pressable>
       )}
+      </>}
     </SafeAreaView>
   );
 }

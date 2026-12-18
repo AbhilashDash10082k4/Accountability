@@ -1,23 +1,29 @@
+/* global __dirname */
+const path = require("node:path");
+
 /** @type {import('tailwindcss').Config} */
 module.exports = {
-  // NOTE: Update this to include the paths to all files that contain Nativewind classes.
-  content: ["./app/**/*.{js,jsx,ts,tsx}", "./components/**/*.{js,jsx,ts,tsx}", "./features/**/*.{js,jsx,ts,tsx}"],
+  content: [
+    path.resolve(__dirname, "app/**/*.{js,jsx,ts,tsx}"),
+    path.resolve(__dirname, "components/**/*.{js,jsx,ts,tsx}"),
+    path.resolve(__dirname, "features/**/*.{js,jsx,ts,tsx}"),
+  ],
   presets: [require("nativewind/preset")],
   theme: {
     extend: {
       colors: {
-        background: "#051424",
-        surface: "#051424",
-        "on-surface": "#d4e4fa",
-        primary: "#c6c6cc",
-        secondary: "#44e2cd",
-        tertiary: "#bdc2ff",
-        "surface-container": "#122131",
-        "surface-variant": "#273647",
-        "on-surface-variant": "#c6c6cb",
-        "secondary-container": "#03c6b2",
-        "on-secondary-fixed": "#00201c",
-        "secondary-fixed-dim": "#3cddc7",
+        background: "#0b1018",
+        surface: "#0b1018",
+        "on-surface": "#e9edf5",
+        primary: "#9ba8bb",
+        secondary: "#5b91e8",
+        tertiary: "#8eb8f2",
+        "surface-container": "#172333",
+        "surface-variant": "#253143",
+        "on-surface-variant": "#9ba8bb",
+        "secondary-container": "#5b91e8",
+        "on-secondary-fixed": "#ffffff",
+        "secondary-fixed-dim": "#8eb8f2",
       },
       fontFamily: {
         inter: ["Inter"],
@@ -26,4 +32,4 @@ module.exports = {
     },
   },
   plugins: [],
-}
+};

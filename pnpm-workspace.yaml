@@ -1,8 +1,10 @@
 packages:
   - "apps/*"
   - "packages/*"
+virtualStoreDirMaxLength: 20
 allowBuilds:
   '@prisma/engines': true
   esbuild: true
   prisma: true
   unrs-resolver: true
+  virtualStoreDir: 'C:\.pnpm'

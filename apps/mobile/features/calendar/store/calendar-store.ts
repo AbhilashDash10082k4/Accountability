@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { getApiUrl } from "@/lib/constants";
 import { persist, createJSONStorage } from "zustand/middleware";
-import AsyncStorage from "@react-native-async-storage/async-storage";
+import { sqliteStateStorage } from "@/lib/sqlite-state-storage";
 import { supabase } from "@/lib/supabase";
 import { Task } from "@/lib/interfaces";
 import { generateTaskColor, generateTaskId } from "../utils/task-utils";
@@ -180,7 +180,7 @@ export const useTaskStore = create<TaskStoreState>()(
     }),
     {
       name: "calendar-task-storage",
-      storage: createJSONStorage(() => AsyncStorage),
+      storage: createJSONStorage(() => sqliteStateStorage),
       partialize: (state) => ({ tasks: state.tasks }),
       // userId is NOT persisted — re-hydrated from auth on first action
     },

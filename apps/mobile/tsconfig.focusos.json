@@ -1,0 +1,28 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true
+  },
+  "include": [
+    "lib/focusos-api.ts",
+    "lib/focusos-local-repository.ts",
+    "lib/focusos-repositories.ts",
+    "lib/supabase-data-gateway.ts",
+    "features/calendar/components/Calendar.tsx",
+    "features/calendar/components/HourlyView.tsx",
+    "features/tasks/components/TaskCard.tsx",
+    "features/tasks/TasksScreen.tsx",
+    "app/day-analytics.tsx",
+    "nativewind-env.d.ts",
+    "lib/database/app-database.ts",
+    "features/focusos/**/*.ts",
+    "features/focusos/**/*.tsx",
+    "features/focusos/**/*.tsx",
+    "features/focusos/screens/**/*.tsx",
+    "app/(tabs)/planner.tsx",
+    "app/(tabs)/projects.tsx",
+    "app/(tabs)/goals.tsx",
+    "app/(tabs)/analytics.tsx",
+    "app/(tabs)/_layout.tsx"
+  ]
+}
