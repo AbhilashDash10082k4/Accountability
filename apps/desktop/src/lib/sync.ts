@@ -4,6 +4,7 @@ export interface DesktopSyncStatus {
   user_id: string;
   device_id: string;
   sync_url: string;
+  lan_sync_url?: string | null;
   cursor: string | null;
   last_synced_at: string | null;
   pending_ops: number;

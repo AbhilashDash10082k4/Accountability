@@ -9,6 +9,7 @@
 //! and build configuration.
 mod commands;
 mod db;
+mod http_sync;
 mod models;
 mod scheduler;
 mod sync;
@@ -33,6 +34,8 @@ pub fn run() {
                 db: Mutex::new(connection),
                 database_path: database_path.to_string_lossy().into_owned(),
             });
+
+            http_sync::start_embedded_server(database_path.to_string_lossy().into_owned());
 
             Ok(())
         })

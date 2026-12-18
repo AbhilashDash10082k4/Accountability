@@ -16,6 +16,7 @@ pub struct SyncConfig {
     pub user_id: String,
     pub device_id: String,
     pub sync_url: String,
+    pub lan_sync_url: Option<String>,
     pub cursor: Option<String>,
     pub last_synced_at: Option<String>,
     pub pending_ops: i64,
@@ -56,7 +57,7 @@ pub struct SyncAckInput {
     pub server_version: i64,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct RemoteChangeInput {
     pub entity: String,
     #[serde(rename = "entityId")]
@@ -264,6 +265,20 @@ pub fn backfill_unsynced_records(conn: &Connection) -> Result<(), String> {
     Ok(())
 }
 
+fn detect_lan_sync_url() -> Option<String> {
+    let sock = std::net::UdpSocket::bind("0.0.0.0:0").ok()?;
+    for target in ["8.8.8.8:80", "192.168.0.1:80", "10.0.0.1:80"] {
+        if sock.connect(target).is_ok() {
+            if let Ok(addr) = sock.local_addr() {
+                if !addr.ip().is_loopback() {
+                    return Some(format!("http://{}:4040", addr.ip()));
+                }
+            }
+        }
+    }
+    None
+}
+
 #[tauri::command]
 pub fn get_sync_config(state: State<'_, AppState>) -> Result<SyncConfig, String> {
     let conn = state.db.lock().map_err(|_| "DB lock unavailable".to_string())?;
@@ -276,6 +291,7 @@ pub fn get_sync_config(state: State<'_, AppState>) -> Result<SyncConfig, String>
         user_id,
         device_id,
         sync_url,
+        lan_sync_url: detect_lan_sync_url(),
         cursor: if cursor_raw.is_empty() { None } else { Some(cursor_raw) },
         last_synced_at: if last_raw.is_empty() { None } else { Some(last_raw) },
         pending_ops,
@@ -390,9 +406,14 @@ fn entity_rank(entity: &str) -> u8 {
 }
 
 #[tauri::command]
-pub fn apply_remote_sync_changes(mut changes: Vec<RemoteChangeInput>, state: State<'_, AppState>) -> Result<i64, String> {
-    changes.sort_by_key(|c| entity_rank(&c.entity));
+pub fn apply_remote_sync_changes(changes: Vec<RemoteChangeInput>, state: State<'_, AppState>) -> Result<i64, String> {
     let mut conn = state.db.lock().map_err(|_| "DB lock unavailable".to_string())?;
+    apply_remote_sync_changes_on_conn(&mut conn, changes)
+}
+
+/// Applies canonical remote changes onto a SQLite connection while respecting local outbox entries.
+pub fn apply_remote_sync_changes_on_conn(conn: &mut Connection, mut changes: Vec<RemoteChangeInput>) -> Result<i64, String> {
+    changes.sort_by_key(|c| entity_rank(&c.entity));
     let tx = conn.transaction().map_err(|e| e.to_string())?;
     let mut applied = 0_i64;
     for ch in changes {

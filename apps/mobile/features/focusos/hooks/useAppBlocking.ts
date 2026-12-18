@@ -1,144 +1,130 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { AppState, Platform } from "react-native";
 import type { FocusTask } from "@repo/types";
-import {
-  createAppBlockPolicyState,
-  evaluateAppBlockPolicy,
-  type AppBlockPolicyState,
-} from "@repo/domain";
-import {
-  getDailyAppBlockPolicy,
-  saveDailyAppBlockPolicy,
-} from "@/lib/app-blocking-policy-store";
+import { createAppBlockPolicyState, type AppBlockPolicyState } from "@repo/domain";
+import { getDailyAppBlockPolicy, saveDailyAppBlockPolicy } from "@/lib/app-blocking-policy-store";
 
-function localDateKey(date: Date): string {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
-}
+const INDEPENDENT_POLICY_KEY = "independent";
 
-function firstScheduledStartAt(tasks: readonly FocusTask[], date: string): number | null {
-  const starts = tasks
-    .filter((task) => task.scheduledDate === date && task.scheduledStart)
-    .map((task) => {
-      const match = /^(\d{2}):(\d{2})$/.exec(task.scheduledStart ?? "");
-      if (!match) return null;
-      const hours = Number(match[1]);
-      const minutes = Number(match[2]);
-      if (hours > 23 || minutes > 59) return null;
-      const [year, month, day] = date.split("-").map(Number);
-      const value = new Date(year, month - 1, day, hours, minutes).getTime();
-      return Number.isFinite(value) ? value : null;
-    })
-    .filter((value): value is number => value !== null);
-  return starts.length ? Math.min(...starts) : null;
-}
-
-function pendingTaskLabel(tasks: readonly FocusTask[], date: string): string {
-  const pending = tasks.filter(
-    (task) => task.scheduledDate === date && task.status !== "completed",
-  );
-  return pending.map((task) => task.title).join(", ") || "Pending tasks";
+function activeTaskSummary(tasks: readonly FocusTask[]): string {
+  const open = tasks.filter((t) => t.status !== "completed");
+  return open.length > 0 ? open.slice(0, 4).map((t) => t.title).join(", ") : "FocusOS Distraction Shield Active";
 }
 
 export function useAppBlocking(userId: string | null, tasks: readonly FocusTask[]) {
   const [policy, setPolicy] = useState<AppBlockPolicyState | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const today = localDateKey(new Date());
-  const todayTasks = useMemo(
-    () => tasks.filter((task) => task.scheduledDate === today),
-    [tasks, today],
-  );
 
-  const reconcile = useCallback(async () => {
-    if (!userId) {
-      setPolicy(null);
-      setLoading(false);
-      return;
+  const syncNative = useCallback(async (next: AppBlockPolicyState, currentTasks: readonly FocusTask[]) => {
+    if (Platform.OS !== "android") return;
+    const nativeBlocker = await import("@/modules/block-distractions");
+    nativeBlocker.cancelBlockActivation();
+    if (next.status === "active" && next.selectedAppIds.length > 0) {
+      nativeBlocker.setBlockedApps([...next.selectedAppIds]);
+      nativeBlocker.setPendingTasks(activeTaskSummary(currentTasks));
+    } else {
+      nativeBlocker.setBlockedApps([]);
+      nativeBlocker.setPendingTasks("");
     }
-    try {
-      const now = new Date();
-      const date = localDateKey(now);
-      const stored = await getDailyAppBlockPolicy(userId, date);
-      const current = stored ?? createAppBlockPolicyState(date, []);
-      const next = evaluateAppBlockPolicy({ state: current, tasks, now });
-      await saveDailyAppBlockPolicy(userId, next);
-      setPolicy(next);
+  }, []);
 
-      if (Platform.OS === "android") {
+  const refresh = useCallback(async () => {
+    const scopeId = userId || "local-workspace";
+    try {
+      const stored = await getDailyAppBlockPolicy(scopeId, INDEPENDENT_POLICY_KEY);
+      let current = stored ?? createAppBlockPolicyState(INDEPENDENT_POLICY_KEY, []);
+
+      if (Platform.OS === "android" && current.selectedAppIds.length === 0) {
         const nativeBlocker = await import("@/modules/block-distractions");
-        if (next.status === "active" && next.selectedAppIds.length > 0) {
-          nativeBlocker.cancelBlockActivation();
-          nativeBlocker.setBlockedApps([...next.selectedAppIds]);
-          nativeBlocker.setPendingTasks(pendingTaskLabel(tasks, date));
-        } else if (next.status === "armed" && next.selectedAppIds.length > 0) {
-          const triggerAt = firstScheduledStartAt(tasks, date);
-          if (triggerAt !== null) {
-            nativeBlocker.scheduleBlockActivation(
-              triggerAt,
-              date,
-              [...next.selectedAppIds],
-              pendingTaskLabel(tasks, date),
-            );
-          } else {
-            nativeBlocker.cancelBlockActivation();
-          }
-          nativeBlocker.setBlockedApps([]);
-          nativeBlocker.setPendingTasks("");
-        } else {
-          nativeBlocker.cancelBlockActivation();
-          // Clear only when the persisted policy is not active.
-          nativeBlocker.setBlockedApps([]);
-          nativeBlocker.setPendingTasks("");
+        const nativeApps = nativeBlocker.getBlockedApps();
+        if (nativeApps.length > 0) {
+          current = {
+            ...current,
+            selectedAppIds: nativeApps,
+            status: "active",
+            activatedAt: current.activatedAt ?? new Date().toISOString(),
+          };
+          await saveDailyAppBlockPolicy(scopeId, current);
         }
       }
+
+      setPolicy(current);
+      await syncNative(current, tasks);
       setError(null);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Unable to update app-blocking policy.");
+      setError(cause instanceof Error ? cause.message : "Unable to load app-blocking settings.");
     } finally {
       setLoading(false);
     }
-  }, [userId, tasks]);
+  }, [userId, tasks, syncNative]);
 
   const saveSelection = useCallback(async (selectedAppIds: string[]) => {
-    if (!userId) throw new Error("Sign in to configure app blocking.");
-    const date = localDateKey(new Date());
-    const previous = await getDailyAppBlockPolicy(userId, date);
-    if (previous?.status === "active") {
-      throw new Error("App selection cannot be changed after today's block has activated.");
-    }
-    const next = createAppBlockPolicyState(date, selectedAppIds);
-    await saveDailyAppBlockPolicy(userId, next);
+    const scopeId = userId || "local-workspace";
+    const normalized = [...new Set(selectedAppIds)].filter(Boolean);
+    const existing = await getDailyAppBlockPolicy(scopeId, INDEPENDENT_POLICY_KEY);
+    const next: AppBlockPolicyState = {
+      ...(existing ?? createAppBlockPolicyState(INDEPENDENT_POLICY_KEY, normalized)),
+      selectedAppIds: normalized,
+      status: existing?.status === "active" && normalized.length > 0 ? "active" : normalized.length > 0 ? "armed" : "not_configured",
+    };
+    await saveDailyAppBlockPolicy(scopeId, next);
     setPolicy(next);
-    await reconcile();
-  }, [userId, reconcile]);
+    await syncNative(next, tasks);
+  }, [userId, tasks, syncNative]);
+
+  const activateBlocking = useCallback(async (selectedAppIds?: string[]) => {
+    const scopeId = userId || "local-workspace";
+    const existing = await getDailyAppBlockPolicy(scopeId, INDEPENDENT_POLICY_KEY);
+    const ids = [...new Set(selectedAppIds ?? existing?.selectedAppIds ?? [])].filter(Boolean);
+    if (ids.length === 0) throw new Error("Select at least one app to block.");
+
+    const next: AppBlockPolicyState = {
+      date: INDEPENDENT_POLICY_KEY,
+      selectedAppIds: ids,
+      requiredTaskIds: [],
+      status: "active",
+      activatedAt: new Date().toISOString(),
+      releasedAt: null,
+    };
+    await saveDailyAppBlockPolicy(scopeId, next);
+    setPolicy(next);
+    await syncNative(next, tasks);
+  }, [userId, tasks, syncNative]);
+
+  const deactivateBlocking = useCallback(async () => {
+    const scopeId = userId || "local-workspace";
+    const existing = await getDailyAppBlockPolicy(scopeId, INDEPENDENT_POLICY_KEY);
+    const next: AppBlockPolicyState = {
+      date: INDEPENDENT_POLICY_KEY,
+      selectedAppIds: existing?.selectedAppIds ?? [],
+      requiredTaskIds: [],
+      status: "released",
+      activatedAt: existing?.activatedAt ?? null,
+      releasedAt: new Date().toISOString(),
+    };
+    await saveDailyAppBlockPolicy(scopeId, next);
+    setPolicy(next);
+    await syncNative(next, tasks);
+  }, [userId, tasks, syncNative]);
 
   useEffect(() => {
-    void reconcile();
+    void refresh();
     const subscription = AppState.addEventListener("change", (state) => {
-      if (state === "active") void reconcile();
+      if (state === "active") void refresh();
     });
-    // While the app is foregrounded, check scheduled starts without requiring
-    // the user to navigate away and return. Android's native service enforces
-    // only after this policy has been activated.
-    const interval = setInterval(() => {
-      if (AppState.currentState === "active") void reconcile();
-    }, 15_000);
-    return () => {
-      subscription.remove();
-      clearInterval(interval);
-    };
-  }, [reconcile]);
+    return () => subscription.remove();
+  }, [refresh]);
 
   return {
     policy,
     loading,
     error,
-    todayTasks,
+    isBlocking: policy?.status === "active" && (policy?.selectedAppIds.length ?? 0) > 0,
     saveSelection,
-    refresh: reconcile,
+    activateBlocking,
+    deactivateBlocking,
+    refresh,
     isAndroid: Platform.OS === "android",
   };
 }

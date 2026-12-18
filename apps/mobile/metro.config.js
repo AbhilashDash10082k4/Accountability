@@ -2,6 +2,7 @@ const path = require("node:path");
 const { getDefaultConfig } = require("expo/metro-config");
 const { withNativeWind } = require("nativewind/metro");
 
+const workspaceRoot = path.resolve(__dirname, "../..");
 const config = getDefaultConfig(__dirname);
 
 // Keep Expo's platform-aware package export conditions.
@@ -9,9 +10,16 @@ config.resolver.unstable_enablePackageExports = true;
 
 // Workspace packages use NodeNext ".js" extensions in TypeScript sources.
 // Fall back to extensionless resolution so Metro finds ".ts"/".tsx" files.
+// Also map Gradle's relative "./index.js" entry from monorepo root to apps/mobile/index.js.
 const defaultResolveRequest = config.resolver.resolveRequest;
 config.resolver.resolveRequest = (context, moduleName, platform) => {
   const resolve = defaultResolveRequest ?? context.resolveRequest;
+  if (
+    moduleName === "./index.js" &&
+    path.resolve(path.dirname(context.originModulePath)) === workspaceRoot
+  ) {
+    return { type: "sourceFile", filePath: path.resolve(__dirname, "index.js") };
+  }
   if (moduleName.startsWith(".") && moduleName.endsWith(".js")) {
     try {
       return resolve(context, moduleName, platform);
